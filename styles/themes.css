@@ -1,0 +1,157 @@
+
+/* V24: theme properties are opt-in; original retains V23 styles. */
+html[data-mkm-theme="cute"]{
+ --mkm24-bg:#f4f2fd;--mkm24-a:#5548b9;--mkm24-b:#292663;--mkm24-accent:#6555cc;--mkm24-primary:#594bc1;--mkm24-light:#f4f1ff;--mkm24-border:#ded8f6;--mkm24-ink:#282449;--mkm24-muted:#655e83;--mkm24-shadow:#31297316;--mkm24-focus:#b6a9f3;--mkm24-card:#fff;--mkm24-tint:#ede8ff;--mkm24-hero-glow:#9790ef;--mkm24-primary-shadow:#423595;--mkm24-hero:#ede9ff;
+}
+html[data-mkm-theme="winter"]{
+ --mkm24-bg:#eaf4fc;--mkm24-a:#3b648b;--mkm24-b:#142b47;--mkm24-accent:#4576a1;--mkm24-primary:#2b638e;--mkm24-light:#edf7ff;--mkm24-border:#cfe3f4;--mkm24-ink:#233e58;--mkm24-muted:#55708a;--mkm24-shadow:#153c6120;--mkm24-focus:#8fbedf;--mkm24-card:#fff;--mkm24-tint:#e3f3ff;--mkm24-hero-glow:#92b9d9;--mkm24-primary-shadow:#19456a;--mkm24-hero:#dff3ff;
+}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) body{
+ background:radial-gradient(ellipse at 8% 0%,var(--mkm24-tint) 0%,transparent 40%),radial-gradient(ellipse at 95% 10%,var(--mkm24-hero) 0%,transparent 45%),var(--mkm24-bg);
+ color:var(--mkm24-ink);min-height:100vh;
+}
+/* Preserve original header and content order. */
+.mkm24-brand-new{display:none}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) .mkm24-brand-new{display:inline}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) .mkm24-brand-old{display:none}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header{
+ position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:clamp(22px,4vw,42px) 52px 26px;
+ background:radial-gradient(ellipse at 2% 0%,var(--mkm24-hero-glow),transparent 62%),linear-gradient(135deg,var(--mkm24-a),var(--mkm24-b));
+ color:#fff;box-shadow:0 10px 25px var(--mkm24-shadow);border:1px solid #ffffff38;margin-bottom:20px;
+}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header::before,
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header::after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;box-sizing:border-box;width:210px;height:210px;border:26px solid #ffffff12;border-radius:50%;
+}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header::before{right:-80px;top:-108px}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header::after{left:-94px;bottom:-138px}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header h1{color:#fff!important;font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;letter-spacing:-.02em;font-weight:850}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header p{color:#ffffffd9!important}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header p:last-of-type{font-size:.9rem;line-height:1.6}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mode-switcher-btn{color:white!important;background:#ffffff24;border:1px solid #ffffff44;box-shadow:0 3px 0 #00000012}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mode-switcher-btn:hover{background:#ffffff3f}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #main-content{background:var(--mkm24-card);border:1px solid var(--mkm24-border);border-radius:24px;box-shadow:0 14px 38px var(--mkm24-shadow);padding:clamp(14px,3vw,30px)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #user-info{color:var(--mkm24-muted)}
+/* Main admin and student workspace. Retain user-configured project colors, semantic result colors, diagrams and data. */
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) :is(h2,h3).text-indigo-700,
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) :is(h2,h3).text-cyan-700,
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) :is(h2,h3).text-teal-700{color:var(--mkm24-ink)!important}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) :is(h2,h3){letter-spacing:-.015em}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=hidden]),select,textarea){
+ border-color:var(--mkm24-border);border-radius:11px;accent-color:var(--mkm24-accent);
+}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) :is(input,select,textarea):focus-visible{outline:2px solid var(--mkm24-focus);outline-offset:1px}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) :is(input[type=checkbox],input[type=radio]){accent-color:var(--mkm24-primary)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#project-dashboard-view,#project-detail-view,#quiz-results-view,#blueprint-project-manager-view,#student-progress-view,#student-team-selection-view) :is(.bg-gray-50,.bg-gray-100):not(button):not(tr):not(td):not(th){
+ background-color:var(--mkm24-light);border-color:var(--mkm24-border);
+}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-view) .project-card-container,
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #project-list .project-card-content.grid{
+ border-radius:16px;box-shadow:0 4px 0 var(--mkm24-shadow),0 8px 15px var(--mkm24-shadow);
+}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #project-list .project-card-container:hover{box-shadow:0 4px 0 var(--mkm24-shadow),0 10px 23px var(--mkm24-shadow)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-entry-area,#student-name-selection-view,#student-team-selection-view,#student-progress-view) button:is(.bg-indigo-600,.bg-indigo-700,.bg-blue-600,.bg-purple-600):not(.live-answer-btn):not([disabled]){
+ background:var(--mkm24-primary);border-radius:10px;box-shadow:0 3px 0 var(--mkm24-primary-shadow);
+}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-entry-area,#student-name-selection-view,#student-team-selection-view,#student-progress-view) button:is(.bg-indigo-600,.bg-indigo-700,.bg-blue-600,.bg-purple-600):not(.live-answer-btn):not([disabled]):hover{filter:brightness(1.06)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#admin-view,#student-entry-area,#student-name-selection-view,#student-team-selection-view,#student-progress-view) button:is(.bg-indigo-600,.bg-indigo-700,.bg-blue-600,.bg-purple-600):not(.live-answer-btn):not([disabled]):active{transform:translateY(2px);box-shadow:0 1px 0 var(--mkm24-primary-shadow)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #project-detail-view .main-tab.active{color:var(--mkm24-primary);border-color:var(--mkm24-primary)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #project-detail-view .main-tab{border-radius:10px 10px 0 0}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#quiz-results-view,#student-progress-view) .border-gray-200{border-color:var(--mkm24-border)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#quiz-results-view,#student-progress-view) :is(table thead,.bg-gray-100){background:var(--mkm24-light)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #student-initial-view{max-width:720px;margin:0 auto;border-radius:20px;border:1px solid var(--mkm24-border);background:linear-gradient(165deg,var(--mkm24-light),#fff 65%);padding:clamp(15px,4vw,32px)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #student-initial-view h2{font-size:clamp(1.4rem,4vw,1.9rem);font-weight:850}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #student-entry-area{max-width:480px}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #student-entry-area button:not([disabled]){padding:14px 18px;border-radius:14px;min-height:54px;font-weight:800;letter-spacing:.01em}
+html[data-mkm-theme="cute"] #student-entry-area #join-live-game-btn{background:#6558c7;box-shadow:0 4px 0 #493e96}
+html[data-mkm-theme="cute"] #student-entry-area #join-group-activity-btn{background:#73ddd0;color:#164b50;box-shadow:0 4px 0 #49b1a4}
+html[data-mkm-theme="cute"] #student-entry-area #kc-student-open{background:#292664;color:white;box-shadow:0 4px 0 #201c53}
+html[data-mkm-theme="winter"] #student-entry-area #join-live-game-btn{background:#2e648e;box-shadow:0 4px 0 #194b70}
+html[data-mkm-theme="winter"] #student-entry-area #join-group-activity-btn{background:#c6e8f7;color:#194467;box-shadow:0 4px 0 #89bacf}
+html[data-mkm-theme="winter"] #student-entry-area #kc-student-open{background:#203d60;color:#fff;box-shadow:0 4px 0 #142b47}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#student-name-selection-view,#student-team-selection-view,#student-join-game-view){padding:clamp(10px,3vw,20px);border:1px solid var(--mkm24-border);border-radius:20px;background:linear-gradient(165deg,var(--mkm24-light),white 80%)}
+/* Shared modal polish; preserve modal functionality, position, and content. */
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) div[id$="-modal"].fixed > div.bg-white{border-radius:20px;box-shadow:0 16px 55px #18233c46;border:1px solid var(--mkm24-border)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#sr-modal,#pin-entry-modal) :is(.sr-dialog-header,.sr-pin-header){background:linear-gradient(135deg,var(--mkm24-a),var(--mkm24-primary-shadow))}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #sr-modal .sr-primary{background:var(--mkm24-primary);box-shadow:0 4px 0 var(--mkm24-primary-shadow)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #sr-modal .sr-preview{background:linear-gradient(155deg,var(--mkm24-b),var(--mkm24-a))}
+html[data-mkm-theme="winter"] #sr-modal .mkm23-alias-box{background:#eaf5ff;border-color:#c8ddec;color:#26537b}
+html[data-mkm-theme="winter"] #sr-modal .sr-tab[aria-selected="true"]{background:#dcefff;border-color:#8bb8d5;color:#24557c}
+/* Room settings: same well-defined controls with original as a selectable option. */
+#mkm24-theme-settings{margin:0 auto 16px;max-width:680px}
+#mkm24-theme-settings[hidden],.mkm24-snow-option[hidden]{display:none!important}
+.mkm24-config{background:var(--mkm24-light,#f8fafc);color:var(--mkm24-ink,#334155);border:1px solid var(--mkm24-border,#e2e8f0);border-radius:13px;padding:11px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;text-align:left}
+.mkm24-config>label:first-child{font-weight:800;font-size:.88rem}
+.mkm24-config .mkm24-select{width:100%;min-width:0;border:1px solid var(--mkm24-border,#d4dbea);border-radius:9px;background:white;color:var(--mkm24-ink,#334155);padding:8px 10px;font-size:.86rem;font-weight:600}
+.mkm24-config .mkm24-snow-option{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center;font-size:.82rem;font-weight:600}
+.mkm24-config .mkm24-snow-option input{accent-color:var(--mkm24-primary,#4f46e5);height:16px;width:16px}
+#sync-avatar-settings .mkm24-config{margin-top:10px}
+#sr-modal .mkm24-config{margin-bottom:14px}
+/* Winter game palette. Do not change answer correctness, scoring, labels, active statuses, or timer logic. */
+html[data-mkm-theme="winter"] :is(.sr-game,.sync19-game,.sync19-responder){
+ background:radial-gradient(ellipse at 10% 0%,#7aa2c7 0%,transparent 44%),radial-gradient(ellipse at 95% 90%,#376d9c 0%,transparent 55%),linear-gradient(140deg,#2b5177,#132941)!important;
+}
+html[data-mkm-theme="winter"] :is(.sr-game,.sync19-game)::before{border-color:#c6e8ff20}
+html[data-mkm-theme="winter"] :is(.sr-game,.sync19-game)::after{border-color:#bde9ff17}
+html[data-mkm-theme="winter"] :is(.sync19-pin,.sr-pin-card,.sr-time,.sr-question,.sync19-question){
+ background-color:#f4fbff!important;color:#203e5d!important;
+}
+html[data-mkm-theme="winter"] :is(.sync19-pin,.sr-pin-card){box-shadow:0 5px 0 #99bfd9!important}
+html[data-mkm-theme="winter"] :is(.sr-brand,.sync19-brand)>span{background:#b9e8ff;box-shadow:0 0 0 5px #c4efff20}
+html[data-mkm-theme="winter"] :is(.sr-game,.sync19-game) :is(.sr-glass,.sr-pill,.sr-rank-row,.sr-sent-group,.sr-wait,.sr-result){border-color:#cbeaff3b}
+html[data-mkm-theme="winter"] .sr-game .sr-choice:not(.selected):not(.correct):not(.incorrect),
+html[data-mkm-theme="winter"] .sync19-game .sync19-choice:not(.selected):not(.correct):not(.incorrect){background:#e2effe;color:#1d4367;box-shadow:0 5px 0 #8fbbdd}
+html[data-mkm-theme="winter"] .sr-game .sr-choice:nth-child(4n+2):not(.selected):not(.correct):not(.incorrect),
+html[data-mkm-theme="winter"] .sync19-game .sync19-choice:nth-child(4n+2):not(.selected):not(.correct):not(.incorrect){background:#d0eee9;color:#194e55;box-shadow:0 5px 0 #91c4c3}
+html[data-mkm-theme="winter"] .sr-game .sr-choice:nth-child(4n+3):not(.selected):not(.correct):not(.incorrect),
+html[data-mkm-theme="winter"] .sync19-game .sync19-choice:nth-child(4n+3):not(.selected):not(.correct):not(.incorrect){background:#fff0c9;color:#685027;box-shadow:0 5px 0 #d6b67b}
+html[data-mkm-theme="winter"] .sr-game .sr-choice:nth-child(4n+4):not(.selected):not(.correct):not(.incorrect),
+html[data-mkm-theme="winter"] .sync19-game .sync19-choice:nth-child(4n+4):not(.selected):not(.correct):not(.incorrect){background:#e6defa;color:#453266;box-shadow:0 5px 0 #b5a2dc}
+html[data-mkm-theme="winter"] :is(.sr-game,.sync19-game) .sr-btn-primary:not([disabled]){background:#bce7f9;color:#194467;box-shadow:0 4px 0 #8ab8cf}
+html[data-mkm-theme="winter"] :is(.sr-game,.sync19-game) .sr-btn-secondary:not([disabled]){background:#d9effc;color:#224d6b}
+html[data-mkm-theme="winter"] .sr-track>div{background:linear-gradient(90deg,#9de6ec,#dfedff,#ffe3a2)}
+html[data-mkm-theme="winter"] .sr-game .sr-time.sr-urgent{background:#ffdad7!important;color:#a52e38!important}
+/* Decorative snow uses one independent layer: no clicks, no re-insertion during questions. */
+#mkm24-snow-layer{display:none;position:fixed;inset:0;z-index:9;overflow:hidden;pointer-events:none;user-select:none;contain:strict}
+html[data-mkm-theme="winter"][data-mkm-snow="on"] #mkm24-snow-layer{display:block}
+.mkm24-flake{display:block;position:absolute;left:var(--fx);top:-25px;line-height:1;color:#f8fdff;font-size:var(--fs);opacity:var(--fo);text-shadow:0 1px 3px #547fa75a;animation:mkm24-snowfall var(--fd) linear var(--delay) infinite}
+@keyframes mkm24-snowfall{0%{transform:translate3d(0,-35px,0) rotate(0)}100%{transform:translate3d(var(--drift),calc(100vh + 62px),0) rotate(180deg)}}
+html[data-mkm-phase="question"] .mkm24-flake:nth-child(n+15){display:none}
+html[data-mkm-paused="1"] .mkm24-flake{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){#mkm24-snow-layer{display:none!important}}
+@media(max-width:640px){
+ html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header{padding:22px 44px 20px;border-radius:20px}
+ html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mkm24-app-header p:last-of-type{font-size:.78rem}
+ html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #main-content{border-radius:18px}
+ .mkm24-config{grid-template-columns:1fr;gap:6px}
+ .mkm24-config .mkm24-snow-option{justify-content:flex-start}
+ html[data-mkm-theme="winter"] .mkm24-flake:nth-child(n+19){display:none}
+}
+/* The original dark Sync join panel must remain dark, preserving legibility of its labels. */
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #student-team-selection-view.sync19-join{background:radial-gradient(ellipse at 0 0,#676de5,transparent 55%),linear-gradient(135deg,#393698,#29216a);color:#fff}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #student-team-selection-view.sync19-join #team-quiz-topic{color:#fff!important}
+html[data-mkm-theme="winter"] #student-team-selection-view.sync19-join{background:radial-gradient(ellipse at 0 0,#7aa2c7,transparent 55%),linear-gradient(135deg,#2b5177,#132941)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #mode-switcher-btn{top:clamp(24px,4vw,48px);right:clamp(24px,4vw,48px)}
+html[data-mkm-theme="winter"] .sr-game #sr-bar{background:linear-gradient(90deg,#9de6ec,#dfedff,#ffe3a2)}
+
+html[data-mkm-theme="winter"] #mkm24-app-header::before{width:46%;height:105%;inset:auto -4% -20% auto;border:0;border-radius:0;background:#d5edff26;clip-path:polygon(0 100%,46% 14%,65% 50%,82% 19%,100% 100%)}
+html[data-mkm-theme="winter"] #mkm24-app-header::after{width:44%;height:90%;inset:auto auto -35% -5%;border:0;border-radius:0;background:#d5edff1c;clip-path:polygon(0 100%,30% 28%,44% 58%,68% 0,100% 100%)}
+html[data-mkm-theme="winter"] :is(.sr-game,.sync19-game)::after{width:42%;height:160px;bottom:-55px;left:-35px;border:0;border-radius:0;transform:none;background:#d0e9ff14;clip-path:polygon(0 100%,25% 30%,43% 65%,68% 0,100% 100%)}
+html[data-mkm-theme="winter"] #pin-entry-modal > div > .bg-indigo-600{background:linear-gradient(135deg,#456e96,#244b73)}
+html[data-mkm-theme="winter"] :is(#pin-entry-modal .pin-digit-box,#sr-modal .sr-digit.filled){color:#24557c;border-color:#add4ed;background:#eef7ff}
+html[data-mkm-theme="winter"] #pin-entry-modal .pin-key{background:#eaf4fc;color:#244b73}
+html[data-mkm-theme="winter"] #pin-entry-modal .pin-key:hover{background:#d7ebfb}
+html[data-mkm-theme="winter"] .sr-game .sr-choice:focus-visible,html[data-mkm-theme="winter"] .sync19-game .sync19-choice:focus-visible{outline:3px solid #e6f4ff;outline-offset:3px}
+html[data-mkm-phase="podium"] .mkm24-flake{opacity:calc(var(--fo) + .12)}
+/* Quiz library and editor panels: visual polish without moving or changing any actions. */
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #project-detail-view .flex.flex-col:has(>.flex>.quiz-result-card){background:#fff;border:1px solid var(--mkm24-border);border-radius:16px;box-shadow:0 4px 12px var(--mkm24-shadow)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) #project-detail-view .quiz-result-card>p:first-child{color:var(--mkm24-ink);font-weight:800}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#quiz-bank-modal,#topic-quiz-bank-modal) div:has(>.quiz-bank-item){border-color:var(--mkm24-border);border-radius:10px;margin:3px 0;background:var(--mkm24-light)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#quiz-bank-modal,#topic-quiz-bank-modal) .quiz-bank-item>p:first-child{color:var(--mkm24-ink)}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#quiz-editor-modal,#quiz-settings-modal,#blueprint-settings-modal,#manual-blueprint-modal,#create-project-modal,#rename-quiz-modal,#move-quiz-modal,#confirm-game-start-modal,#onet-json-modal) :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=color]),select,textarea){border-color:var(--mkm24-border);border-radius:10px}
+html:is([data-mkm-theme="cute"],[data-mkm-theme="winter"]) :is(#quiz-editor-modal,#quiz-settings-modal,#blueprint-settings-modal,#manual-blueprint-modal,#create-project-modal,#rename-quiz-modal,#move-quiz-modal,#confirm-game-start-modal,#onet-json-modal) :is(input,select,textarea):focus-visible{outline:2px solid var(--mkm24-focus);outline-offset:1px}
+
+#mkm24-theme-settings .mkm25-cloud-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 6px 0;color:var(--mkm24-ink,#334155);font-size:.78rem;text-align:left}
+#mkm24-theme-settings .mkm25-cloud-save{border:1px solid var(--mkm24-border,#e2e8f0);background:var(--mkm24-light,#f8fafc);color:var(--mkm24-primary,#4338ca);font-size:.78rem;font-weight:800;border-radius:9px;padding:7px 11px;cursor:pointer}
+#mkm24-theme-settings .mkm25-cloud-save:disabled{opacity:.5;cursor:not-allowed}
+

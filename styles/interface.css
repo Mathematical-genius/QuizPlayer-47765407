@@ -1,0 +1,34 @@
+
+/* Keep the original sizing for lazy avatar tiles. */
+#sr-modal .mkm27-avatar-slot{display:inline-flex;align-items:center;justify-content:center;flex:none}
+#sr-modal .mkm27-avatar-placeholder{background:#e8edf6;box-shadow:none}
+.mkm27-perf-toggle{display:inline-block;margin:3px 5px;border:1px solid #c5d4e7;background:#eef4fb;color:#37567b;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700}
+.mkm27-perf-panel{position:fixed;bottom:8px;left:8px;z-index:9999;max-width:min(290px,calc(100vw - 16px));padding:10px 12px;border-radius:12px;background:#14263de8;color:#eef8ff;box-shadow:0 3px 15px #17203450;font-size:12px;pointer-events:none;text-align:left}
+.mkm27-perf-panel>div{display:flex;gap:16px;justify-content:space-between;align-items:center}
+.mkm27-perf-panel button{color:white;background:#49627d;border-radius:6px;pointer-events:auto;padding:1px 9px;font-size:18px}
+.mkm27-perf-panel pre{font-family:inherit;white-space:pre-wrap;line-height:1.5;margin:7px 0}
+.mkm27-perf-panel small{display:block;color:#bbd0e9;font-size:10px}
+/* The same visual effects, only suspend work for avatars outside the visible region. */
+.rav.mkm27-avatar-away,.rav.mkm27-avatar-away .rav-character,.rav.mkm27-avatar-away .rav-eye-v18,
+.rav.mkm27-avatar-away::before,.rav.mkm27-avatar-away::after{animation-play-state:paused!important}
+html[data-mkm-paused="1"] .rav,html[data-mkm-paused="1"] .rav-character,html[data-mkm-paused="1"] .rav-eye-v18{animation-play-state:paused!important}
+
+
+
+
+#scratchpad-modal .scratchpad-content-wrapper{background-color:#fff;min-height:0}
+#scratchpad-modal .scratchpad-content-wrapper[data-paper="grid"]{background-image:linear-gradient(#d9e5ed 1px,transparent 1px),linear-gradient(90deg,#d9e5ed 1px,transparent 1px);background-size:24px 24px}
+#scratchpad-modal .scratchpad-content-wrapper[data-paper="ruled"]{background-image:linear-gradient(#d9e5ed 1px,transparent 1px);background-size:100% 30px}
+#scratchpad-modal .scratchpad-content-wrapper[data-paper="dots"]{background-image:radial-gradient(#b9cbd7 1px,transparent 1px);background-size:22px 22px}
+#scratchpad-modal #scratchpad-canvas{z-index:25;touch-action:none}
+#scratchpad-modal #mkm274-laser-canvas{position:absolute;inset:0;z-index:30;pointer-events:none}
+#scratchpad-controls .hidden{display:none!important}
+#scratchpad-controls select{font-size:12px;max-width:145px;border:1px solid #d9e5ef;border-radius:7px;padding:6px;color:#263245;background:white}
+#scratchpad-controls input[type="range"]{width:68px;accent-color:#426d9b}
+#scratchpad-controls input[type="color"]{width:30px;height:30px;padding:0;border:1px solid #d9e5ef;border-radius:6px}
+#scratchpad-controls .mkm274-board-field{display:flex;align-items:center;gap:5px;font-size:12px}
+#scratchpad-controls .mkm274-laser-label{font-size:12px;font-weight:700;color:#de2848}
+#scratchpad-controls .tool-btn.active{background:#326897;color:#fff;border-color:#326897}
+#scratchpad-modal .mkm274-board-figure{display:flex;justify-content:center;margin-top:10px}
+#scratchpad-modal .mkm274-board-figure img,#scratchpad-modal .mkm274-board-figure svg{max-height:210px;max-width:100%;object-fit:contain}
+@media(max-width:550px){#scratchpad-modal{padding:4px}#scratchpad-controls{gap:4px;padding:5px;max-height:38vh;overflow-y:auto}#scratchpad-controls select{max-width:115px}#scratchpad-controls .separator{margin:0 2px}#scratchpad-controls input[type="range"]{width:49px}}
