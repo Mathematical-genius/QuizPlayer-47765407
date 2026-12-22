@@ -1228,7 +1228,8 @@ function mkm25ConnectTheme(uid) {
         const ref = doc(db, `artifacts/${appId}/public/data/appSettings/theme`);
         window.MKMTheme.connectCloud({
             subscribe: (receive, fail) => onSnapshot(ref, {includeMetadataChanges:true}, snap => {
-                receive({exists:snap.exists(), data:snap.exists()?snap.data():null, fromCache:snap.metadata.fromCache, hasPendingWrites:snap.metadata.hasPendingWrites});
+                const payload={exists:snap.exists(), data:snap.exists()?snap.data():null, fromCache:snap.metadata.fromCache, hasPendingWrites:snap.metadata.hasPendingWrites};
+                mkm29KahootReceive(payload);receive(payload);
             }, fail),
             save: () => Promise.reject(new Error('อ่านธีมได้อย่างเดียว'))
         });
@@ -1366,7 +1367,7 @@ async function authenticateUser() {
             }
         }
 
-function showView(view){if(view!=='live-game')mkm27StopGameObserver();window.MKMTheme?.setView(view,'student');for(const v of [studentView,liveGameView,studentInitialView,studentJoinGameView,studentNameSelectionView,studentQuizArea,studentResultArea,studentReadingArea])v?.classList.add('hidden');const team=document.getElementById('student-team-selection-view');team?.classList.add('hidden');if(view==='live-game')liveGameView.classList.remove('hidden');else{studentView.classList.remove('hidden');if(view==='student-team-join')team?.classList.remove('hidden');else studentInitialView.classList.remove('hidden');}}
+function showView(view){if(view!=='live-game'){mkm27StopGameObserver();if(!liveGameView.classList.contains('hidden')){srClear();unsubscribeLiveGameListener?.();unsubscribeLiveGameListener=null;unsubscribePlayersCollectionListener?.();unsubscribePlayersCollectionListener=null;unsubscribePlayerDocListener?.();unsubscribePlayerDocListener=null;mkm29Module?.closeDialog();}}window.MKMTheme?.setView(view,'student');for(const v of [studentView,liveGameView,studentInitialView,studentJoinGameView,studentNameSelectionView,studentQuizArea,studentResultArea,studentReadingArea])v?.classList.add('hidden');const team=document.getElementById('student-team-selection-view');team?.classList.add('hidden');if(view==='live-game')liveGameView.classList.remove('hidden');else{studentView.classList.remove('hidden');if(view==='student-team-join')team?.classList.remove('hidden');else studentInitialView.classList.remove('hidden');}}
 
 function showJoinGameView() { srPinPad('live'); }
 
@@ -4105,6 +4106,7 @@ function syncDataAndRender() {
         updateStudentSyncView(mergedGameData);
     }
     mkm22AfterSync(mergedGameData);
+    mkm29Render(mergedGameData,false,currentMode,localTeamPlayers||[],currentLiveGameId);
     window.MKMPerf?.end('Sync',mkm27Start);
 }
 
@@ -5540,6 +5542,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
         originalQuestionText: question.questionText || question.stem,
         wasConfident: isConfident || false,
         pointsAwarded: pointsForThisQuestion,
+        ...(mkm29Enabled(gameData)?{pzBase:isCorrect?weight*(gameData.isConfidenceScoringEnabled&&isConfident?2:1):0,pzTime:Date.now(),pzWeight:isCorrect?weight:0}:{}),
         powerupUsed: activePowerup,
         wagerAmount: parseInt(wagerAmount, 10) || 0,
         
@@ -5574,6 +5577,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
         answers: newAnswersArray,
         score: newRawScore, // บันทึกเป็นคะแนนตามน้ำหนัก
         totalPoints: increment(pointsForThisQuestion),
+        ...(mkm29Enabled(gameData)?{submittedAt:serverTimestamp()}:{}),
         answered: true,
         lastAnswerIndex: (questionType === 'multiple_choice' || questionType === 'true_false') ? parseInt(answerValue) : null,
         lastAnswerValue: answerText,
@@ -6823,15 +6827,38 @@ async function srAwaitUid(){
     });
 }
 
+// V29.1: prioritize an ongoing room over a finished room with a recycled PIN.
+function mkm291FindRaceRoom(docs,uid){
+ const rooms=docs.filter(d=>d.data()?.raceVersion===16);
+ const ongoing=rooms.filter(d=>['lobby','question','summary'].includes(d.data().status));
+ const recent=(a,b)=>(srTs(b.data().createdAt)||0)-(srTs(a.data().createdAt)||0);
+ return ongoing.filter(d=>d.data().players?.[uid]?.status==='active').sort(recent)[0]||ongoing.sort(recent)[0]||rooms.filter(d=>d.data().status==='podium'&&d.data().players?.[uid]?.status==='active').sort(recent)[0]||null;
+}
+// DOM-only, idempotent; does not change room membership or create listeners.
+function mkm291RaceControls(s,g){
+ const root=liveGameView.querySelector('.sr-game'),header=root?.querySelector('.sr-top');
+ if(!header||!['lobby','question','summary'].includes(g.status))return;
+ if(s.role==='admin'){
+  if(!header.querySelector('[data-mkm291-pin]')){
+   const pin=document.createElement('span');pin.className='sr-pill';pin.dataset.mkm291Pin='1';
+   pin.style.cssText='font-size:1.05rem;font-weight:900;letter-spacing:.05em;white-space:nowrap;background:#ffdc7870;color:#fff;border-color:#ffe49a';
+   pin.setAttribute('aria-label','รหัสเข้าร่วมเกมสด');pin.textContent='PIN: '+String(g.gamePin||'—');header.append(pin);
+  }
+ }else if(g.status!=='lobby'&&!header.querySelector('[data-mkm291-exit]')){
+  const b=document.createElement('button');b.type='button';b.className='sr-pill';b.dataset.mkm291Exit='1';b.style.cssText='cursor:pointer;min-height:40px;white-space:normal;';
+  b.textContent='ออกชั่วคราว';b.title='กลับเข้าด้วย PIN เดิม คะแนนและตัวละครยังอยู่';b.onclick=()=>{if(srState===s)srLeave('student');};header.append(b);
+ }
+}
 async function srFindRoom(pin,root){
     if(!/^\d{4}$/.test(pin))throw Error('กรุณากรอกรหัส 4 หลัก');
     const uid=await srAwaitUid();
     const snaps=await getDocsFromServer(query(collection(db,'artifacts/'+appId+'/public/data/liveGames'),where('gamePin','==',pin)));
     if(!root.isConnected)return;
-    const found=snaps.docs.find(d=>{const g=d.data();return g.raceVersion===16&&(g.status==='lobby'||(['question','summary','podium'].includes(g.status)&&g.players?.[uid]?.status==='active'));});
-    if(!found)throw Error('ไม่พบห้องเกมสดมือถือ หรือห้องเริ่ม/ปิดไปแล้ว');
+    const found=mkm291FindRaceRoom(snaps.docs,uid);
+    if(!found)throw Error('ไม่พบห้องเกมสด หรือเกมสิ้นสุดแล้ว');
     const g=found.data();
     if(g.players?.[uid]?.status==='active'){root.remove();await srWatch(found.id,'student',{playerId:uid,initialGame:g});return;}
+    if(g.status!=='lobby')throw Error('เกมเริ่มแล้ว • กลับเข้าได้ด้วยบัญชีเดิมที่เคยเข้าร่วมเท่านั้น');
     root.remove();await srJoinForm(found.id,g);
 }
 
@@ -6867,7 +6894,7 @@ async function srJoin(id,name,avatar=null){
 
 function srClear(){if(!srState)return;clearInterval(srState.clock);clearTimeout(srState.verifyTimer);srState.unsub?.();if(unsubscribeLiveGameListener===srState.unsub)unsubscribeLiveGameListener=null;srState=null;}
 
-function srLeave(role){srClear();sessionStorage.removeItem('activeGameSession');showView('student');}
+function srLeave(role){mkm29Module?.closeDialog();srClear();sessionStorage.removeItem('activeGameSession');showView('student');}
 
 async function srResume(state){
     const uid=await srAwaitUid();
@@ -6879,7 +6906,7 @@ async function srResume(state){
 function srApplyGame(s,g){
     if(srState!==s)return;
     const mkm27Start=window.MKMPerf?.start();
-    s.g=g;window.MKMTheme?.applyLiveRoom(g);currentQuizData=g.shuffledQuiz;currentLiveGamePin=g.gamePin;srRender(s);mkm22AfterRace(s);
+    s.g=g;window.MKMTheme?.applyLiveRoom(g);currentQuizData=g.shuffledQuiz;currentLiveGamePin=g.gamePin;srRender(s);mkm291RaceControls(s,g);mkm22AfterRace(s);mkm29Render(g,true,s.role,s.playerId?[s.playerId]:[],s.id);
     window.MKMPerf?.end('Live',mkm27Start);
 }
 
@@ -6959,6 +6986,60 @@ fqSetup();
 
 
 let mkm28GameModule,mkm28GameJob;function mkm28LoadGameModes(){if(mkm28GameModule)return Promise.resolve(mkm28GameModule);if(!mkm28GameJob)mkm28GameJob=import('./modules/game-modes.js').then(m=>mkm28GameModule=m).catch(e=>{mkm28GameJob=null;throw e;});return mkm28GameJob;}
+// V29 Power Zone integration — loaded only in a configured room.
+let mkm29Module=null,mkm29Job=null,mkm29RenderToken=0;
+function mkm29LoadPower(){
+ if(mkm29Module)return Promise.resolve(mkm29Module);
+ if(!mkm29Job)mkm29Job=import('./modules/power-zone.js').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
+ return mkm29Job;
+}
+function mkm29Enabled(g){return !!(g?.pzConfig?.power||g?.pzConfig?.market);}
+function mkm29RoomPath(id,live){return live?srPath(id):'artifacts/'+appId+'/public/data/syncGames/'+id;}
+function mkm29CanAdvance(g){if(!mkm29Enabled(g))return true;if(!g.pz||g.pz.round!==g.currentQuestionIndex)return false;const a=g.pzOpenedAt;const t=typeof a==='number'?a:a?.toMillis?.()??(typeof a?.seconds==='number'?a.seconds*1000+(a.nanoseconds||0)/1e6:null);return t!==null&&t!==undefined&&Date.now()>=t+15000;}
+async function mkm29Submit(id,live,actor,kind,item,args,round){
+ const mod=await mkm29LoadPower();
+ if(live){if(actor!==srUid()||srState?.id!==id||srState?.role!=='student')throw Error('ไม่มีสิทธิ์');}
+ else if(currentMode!=='student'||currentLiveGameId!==id||!localTeamPlayers.includes(actor))throw Error('ไม่มีสิทธิ์');
+ const ref=doc(db,mkm29RoomPath(id,live));
+ return runTransaction(db,async tx=>{
+  const snap=await tx.get(ref),g=snap.data();
+  if(!g||g.status!==(live?'summary':'results')||g.currentQuestionIndex!==round||g.pz?.round!==round||!mkm29Enabled(g))throw Error('ข้อเปลี่ยนแล้ว');
+  const remaining=mod.remaining(g);if(remaining===null||remaining<=0)throw Error('หมดเวลาใช้สิทธิ์');
+  let playerRef=null,actualBalance;
+  if(live){if(g.players?.[actor]?.status!=='active')throw Error('ไม่พบผู้เล่น');}
+  else{playerRef=doc(db,mkm29RoomPath(id,false)+'/players/'+actor);const player=(await tx.get(playerRef)).data();if(!player||player.status==='inactive'||player.name!==actor)throw Error('ไม่พบผู้เล่น');actualBalance=player.totalPoints||0;}
+  if(args.avatar)args={...args,avatar:srAvatarNormalize(args.avatar,actor)};
+  const out=mod.apply(g.pz,g.pzConfig,actor,kind,item,args,actualBalance);
+  const patch={pz:out.state};
+  if(!live&&out.cost){
+   tx.update(playerRef,{totalPoints:actualBalance-out.cost,pointsLastRound:actualBalance-out.cost});
+   if(Array.isArray(g.publicLeaderboard))patch.publicLeaderboard=g.publicLeaderboard.map(p=>p.name===actor?{...p,totalPoints:actualBalance-out.cost,pointsLastRound:actualBalance-out.cost}:p);
+  }
+  tx.update(ref,patch);
+ });
+}
+function mkm29SetWaiting(root,text){
+ const b=root?.querySelector('#next-sync-question-btn,#sr-next');if(b){b.disabled=true;b.textContent=text;}
+}
+function mkm29Render(g,live,role,ids,id){
+ const token=++mkm29RenderToken,root=liveGameView.querySelector('.sync19-game,.sr-game');
+ if(!root||!mkm29Enabled(g)||g.status!==(live?'summary':'results')){mkm29Module?.closeDialog();return;}
+ if(!g.pz||g.pz.round!==g.currentQuestionIndex){if(role==='admin')mkm29SetWaiting(root,'กำลังเตรียมรอบพิเศษ…');return;}
+ if(role==='admin'&&!mkm29CanAdvance(g))mkm29SetWaiting(root,'🔒 รอนับเวลา Power Zone');
+ void mkm29LoadPower().then(mod=>{
+  if(token!==mkm29RenderToken||!root.isConnected)return;
+  // Preserve original next label when temporarily disabled before the module arrives.
+  const b=root.querySelector('#next-sync-question-btn,#sr-next');if(b&&!b.dataset.pzText)b.dataset.pzText=g.currentQuestionIndex+1>=g.shuffledQuiz.questions.length?'ดูผลการแข่งขัน':'ข้อต่อไป →';
+  mod.mount({g,root,room:(live?'live:':'sync:')+id,role,live,ids,showAvatars:g.showAvatars!==false,key:mkm22Key,avatar:(v,seed,size)=>srAvatarHTML(v,seed,size),makerHTML:srAvatarMakerHTML,maker:srAvatarMaker,submit:(...args)=>mkm29Submit(id,live,...args),history:role==='admin'?async()=>{const events=(g.pz?.events||[]).map(x=>x.msg).join('\n');return (events||'ยังไม่มีรายการ')+'\nรายการพลังลึกลับไม่เก็บชื่อผู้กระทำในข้อมูลห้องสาธารณะ';}:null});
+ }).catch(e=>{console.warn('Power Zone',e);if(role==='admin'&&root.isConnected){const b=root.querySelector('#next-sync-question-btn,#sr-next');if(b){b.disabled=!mkm29CanAdvance(g);b.textContent=b.disabled?'โหลดพลังไม่สำเร็จ • รอครบเวลา':'ข้อต่อไป →';if(b.disabled){const deadline=g.pzOpenedAt,stamp=typeof deadline==='number'?deadline:deadline?.toMillis?.()??(typeof deadline?.seconds==='number'?deadline.seconds*1000+(deadline.nanoseconds||0)/1e6:null);if(stamp!==null&&stamp!==undefined)setTimeout(()=>{if(root.isConnected&&b.isConnected&&token===mkm29RenderToken&&mkm29CanAdvance(g)){b.disabled=false;b.textContent=b.dataset.pzText||'ข้อต่อไป →';}},Math.min(15000,Math.max(0,stamp+15000-Date.now()))+80);}}if(!root.querySelector('.pz-retry')){const retry=document.createElement('button');retry.className='pz-retry bg-white text-indigo-800 p-2 rounded';retry.textContent='ลองโหลด Power Zone อีกครั้ง';retry.onclick=()=>mkm29Render(g,live,role,ids,id);root.append(retry);}}});
+}
+function mkm29KahootReceive(snapshot){
+ if(snapshot?.hasPendingWrites)return;
+ const show=snapshot?.data?.showKahootJoin===true;
+ const btn=document.getElementById('kc-student-open');if(btn){btn.hidden=!show;btn.style.display=show?'':'none';}
+ const control=document.getElementById('mkm29-kahoot-switch');if(control&&!snapshot?.hasPendingWrites)control.checked=show;
+}
+
 mkmMathBind();
 mkm22Bind();
 initialize();
