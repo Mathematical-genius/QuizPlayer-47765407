@@ -4105,7 +4105,7 @@ function syncDataAndRender() {
     {
         updateStudentSyncView(mergedGameData);
     }
-    mkm22AfterSync(mergedGameData);
+    try{mkm22AfterSync(mergedGameData);}catch(e){console.warn("Game visual effects",e);}
     mkm29Render(mergedGameData,false,currentMode,localTeamPlayers||[],currentLiveGameId);
     window.MKMPerf?.end('Sync',mkm27Start);
 }
@@ -5117,9 +5117,9 @@ const isExamMode = (gameData.gameVariant === 'exam_strict');
             ].filter(Boolean).join(' ');
             
             const flagNameMarket = 'freeMarketEntryUsed_q' + qIndex + '_p' + currentPlayerOnDevice;
-            const freeEntryUsed = sessionStorage.getItem(flagNameMarket) === 'true';
-            const canEnterMarket = (playerPoints > 0) && (!freeEntryUsed || playerPoints >= 1);
-            const marketBtnText = playerPoints === 0 ? `ตลาดมืด (0 P)` : (freeEntryUsed ? `ตลาดมืด (-1 P)` : `ตลาดมืด (${playerPoints} P)`);
+            const freeEntryUsed = !mkm29QuestionMarket(gameData)&&sessionStorage.getItem(flagNameMarket) === 'true';
+            const canEnterMarket = mkm29QuestionMarket(gameData)||((playerPoints > 0) && (!freeEntryUsed || playerPoints >= 1));
+            const marketBtnText = mkm29QuestionMarket(gameData)?`ตลาดมืด (${playerPoints} P)`:playerPoints === 0 ? `ตลาดมืด (0 P)` : (freeEntryUsed ? `ตลาดมืด (-1 P)` : `ตลาดมืด (${playerPoints} P)`);
             const marketBtnClass = canEnterMarket ? "bg-purple-600 text-white hover:bg-purple-700 shadow-md" : "bg-gray-400 text-gray-200 cursor-not-allowed opacity-70";
             const marketBtnDisabled = canEnterMarket ? "" : "disabled";
 
@@ -5320,11 +5320,11 @@ const isExamMode = (gameData.gameVariant === 'exam_strict');
         if (marketBtn) {
             marketBtn.addEventListener('click', () => {
                  const flagName = 'freeMarketEntryUsed_q' + qIndex + '_p' + currentPlayerOnDevice;
-                 const freeEntryUsed = sessionStorage.getItem(flagName) === 'true';
+                 const freeEntryUsed = !mkm29QuestionMarket(gameData)&&sessionStorage.getItem(flagName) === 'true';
                  if (!freeEntryUsed) {
                      openBlackMarket(gameData, playerData);
                      sessionStorage.setItem(flagName, 'true');
-                     renderStudentSyncQuestionView(gameData);
+                     if(!mkm29QuestionMarket(gameData))renderStudentSyncQuestionView(gameData);
                  } else {
                      if (playerData.totalPoints < 1) { showMessage("คุณมี Points ไม่พอ (ต้องใช้ 1P)"); return; }
                      showConfirmation("เข้าตลาดมืดครั้งต่อไปเสียค่าธรรมเนียม 1 Point ยืนยัน?", () => {
@@ -5719,6 +5719,11 @@ function openBlackMarket(gameData, playerData) {
         }
     }).join('');
 
+    if(mkm29QuestionMarket(gameData)){
+        const section=document.createElement('div');section.className='p-3 border rounded-xl bg-indigo-50 text-indigo-900';
+        section.innerHTML='<div class="font-bold">🎭 ไอเทมตัวละคร • สินค้าหมุนทุก 3 ข้อ</div><p class="text-sm mt-1">เลือกได้ 1 ไอเทมต่อข้อ ไม่กระทบคะแนนเรียน</p><button type="button" class="w-full bg-purple-600 text-white rounded-lg font-bold p-3 mt-2">ดูไอเทมตัวละคร</button><div class="font-semibold mt-4">ตัวช่วยตอบคำถามเดิม</div>';
+        section.querySelector('button').onclick=()=>{clearTimeout(marketTimer);modal.classList.add('hidden');void mkm29OpenQuestionMarket(gameData,playerData.name);};listEl.prepend(section);
+    }
     modal.classList.remove('hidden');
 
     timerBar.style.transition = 'none';
@@ -5743,7 +5748,7 @@ function openBlackMarket(gameData, playerData) {
             const price = parseInt(e.target.dataset.price, 10);
             clearTimeout(marketTimer);
             modal.classList.add('hidden');
-            handleBuyItem(playerData.name, itemId, price, 1); 
+            handleBuyItem(playerData.name, itemId, price, 1,gameData.currentQuestionIndex,mkm29QuestionMarket(gameData)); 
         };
     });
     
@@ -5766,19 +5771,21 @@ function openBlackMarket(gameData, playerData) {
             
             clearTimeout(marketTimer);
             modal.classList.add('hidden');
-            handleBuyItem(playerData.name, itemId, price, quantity); 
+            handleBuyItem(playerData.name, itemId, price, quantity,gameData.currentQuestionIndex,mkm29QuestionMarket(gameData)); 
         };
     });
 }
 
-async function handleBuyItem(playerName, itemId, price, quantity = 1) {
+async function handleBuyItem(playerName,itemId,price,quantity=1,round=null,unified=false) {
     // [แก้ไข] เปลี่ยนเป้าหมายเป็น Player Subcollection
     const playerRef = doc(db, `artifacts/${appId}/public/data/syncGames/${currentLiveGameId}/players`, playerName);
     
     try {
         await runTransaction(db, async (transaction) => {
+            let marketRoom=null;if(unified){const g=marketRoom=(await transaction.get(doc(db,mkm29RoomPath(currentLiveGameId,false)))).data();if(!g||g.status!=='question'||g.currentQuestionIndex!==round||!g.isBlackMarketEnabled)throw Error('ปิดตลาดมืดแล้ว');const def=allMarketItems.find(x=>x.id===itemId);if(!def||def.price!==price||!Number.isSafeInteger(quantity)||quantity<1||(itemId!=='buyTime'&&quantity!==1))throw Error('รายการไม่ถูกต้อง');}
             const playerDoc = await transaction.get(playerRef);
             if (!playerDoc.exists()) throw "ไม่พบข้อมูลผู้เล่น";
+            if(unified&&(!mkm29QuestionTimeOK(marketRoom,false,playerDoc.data())||(playerDoc.data().answers||[]).some(a=>a.questionIndex===round)))throw Error("หมดเวลาซื้อหรือส่งคำตอบแล้ว");
             
             const currentPoints = playerDoc.data().totalPoints || 0;
             const totalCost = price * quantity;
@@ -5799,7 +5806,7 @@ async function handleBuyItem(playerName, itemId, price, quantity = 1) {
         
     } catch (error) {
         console.error("Buy Item failed: ", error);
-        showMessage(typeof error === 'string' ? error : "เกิดข้อผิดพลาดในการซื้อ");
+        showMessage(typeof error === 'string' ? error : error.message||"เกิดข้อผิดพลาดในการซื้อ");
     }
 }
 
@@ -6906,7 +6913,7 @@ async function srResume(state){
 function srApplyGame(s,g){
     if(srState!==s)return;
     const mkm27Start=window.MKMPerf?.start();
-    s.g=g;window.MKMTheme?.applyLiveRoom(g);currentQuizData=g.shuffledQuiz;currentLiveGamePin=g.gamePin;srRender(s);mkm291RaceControls(s,g);mkm22AfterRace(s);mkm29Render(g,true,s.role,s.playerId?[s.playerId]:[],s.id);
+    s.g=g;window.MKMTheme?.applyLiveRoom(g);currentQuizData=g.shuffledQuiz;currentLiveGamePin=g.gamePin;srRender(s);mkm291RaceControls(s,g);try{mkm22AfterRace(s);}catch(e){console.warn("Game visual effects",e);}mkm29Render(g,true,s.role,s.playerId?[s.playerId]:[],s.id);
     window.MKMPerf?.end('Live',mkm27Start);
 }
 
@@ -6985,17 +6992,21 @@ async function srClose(){return undefined;}
 fqSetup();
 
 
-let mkm28GameModule,mkm28GameJob;function mkm28LoadGameModes(){if(mkm28GameModule)return Promise.resolve(mkm28GameModule);if(!mkm28GameJob)mkm28GameJob=import('./modules/game-modes.js').then(m=>mkm28GameModule=m).catch(e=>{mkm28GameJob=null;throw e;});return mkm28GameJob;}
+let mkm28GameModule,mkm28GameJob;function mkm28LoadGameModes(){if(mkm28GameModule)return Promise.resolve(mkm28GameModule);if(!mkm28GameJob)mkm28GameJob=import('./modules/game-modes.js?v=29.2').then(m=>mkm28GameModule=m).catch(e=>{mkm28GameJob=null;throw e;});return mkm28GameJob;}
 // V29 Power Zone integration — loaded only in a configured room.
 let mkm29Module=null,mkm29Job=null,mkm29RenderToken=0;
 function mkm29LoadPower(){
  if(mkm29Module)return Promise.resolve(mkm29Module);
- if(!mkm29Job)mkm29Job=import('./modules/power-zone.js').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
+ if(!mkm29Job)mkm29Job=import('./modules/power-zone.js?v=29.2').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
  return mkm29Job;
 }
 function mkm29Enabled(g){return !!(g?.pzConfig?.power||g?.pzConfig?.market);}
 function mkm29RoomPath(id,live){return live?srPath(id):'artifacts/'+appId+'/public/data/syncGames/'+id;}
-function mkm29CanAdvance(g){if(!mkm29Enabled(g))return true;if(!g.pz||g.pz.round!==g.currentQuestionIndex)return false;const a=g.pzOpenedAt;const t=typeof a==='number'?a:a?.toMillis?.()??(typeof a?.seconds==='number'?a.seconds*1000+(a.nanoseconds||0)/1e6:null);return t!==null&&t!==undefined&&Date.now()>=t+15000;}
+function mkm29Roster(g,players,live){return Object.entries(players||{}).filter(([,p])=>p?.name&&p.status!=='inactive').map(([id,p])=>({id:live?id:p.name,p,label:live?(g.raceJoinMode==='nickname'?p.name:mkmGivenName(p.name)):(syncAnonEnabled(g)&&!g.isAnonymousRevealed?(g.playerNicknames?.[p.name]||'ผู้เล่น'):mkmGivenName(p.name)),original:srAvatarNormalize(p.avatar,live?id:'sync:'+p.name)}));}
+function mkm29QuestionMarket(g){return !!(g?.pzConfig?.market&&g.pzConfig.marketPhase==='question');}
+function mkm29Lock(g){return !!(g?.pzConfig?.power||(g?.pzConfig?.market&&g.pzConfig.marketPhase!=='question'));}
+function mkm29CanAdvance(g){if(!mkm29Lock(g)||g.pzErrorRound===g.currentQuestionIndex)return true;if(!g.pz||g.pz.round!==g.currentQuestionIndex||g.pz.stage==='question')return false;const a=g.pzOpenedAt;const t=typeof a==='number'?a:a?.toMillis?.()??(typeof a?.seconds==='number'?a.seconds*1000+(a.nanoseconds||0)/1e6:null);return t!==null&&t!==undefined&&Date.now()>=t+15000;}
+function mkm29QuestionTimeOK(g,live,p){if(!live&&g.timerMode!=='per_question')return true;const t=srTs(g.questionDisplayedAt);return t!==null&&Date.now()<t+Number(g.timerDuration)*1000+(live?0:Number(p?.timeBonusThisQuestion||0));}
 async function mkm29Submit(id,live,actor,kind,item,args,round){
  const mod=await mkm29LoadPower();
  if(live){if(actor!==srUid()||srState?.id!==id||srState?.role!=='student')throw Error('ไม่มีสิทธิ์');}
@@ -7003,14 +7014,18 @@ async function mkm29Submit(id,live,actor,kind,item,args,round){
  const ref=doc(db,mkm29RoomPath(id,live));
  return runTransaction(db,async tx=>{
   const snap=await tx.get(ref),g=snap.data();
-  if(!g||g.status!==(live?'summary':'results')||g.currentQuestionIndex!==round||g.pz?.round!==round||!mkm29Enabled(g))throw Error('ข้อเปลี่ยนแล้ว');
-  const remaining=mod.remaining(g);if(remaining===null||remaining<=0)throw Error('หมดเวลาใช้สิทธิ์');
-  let playerRef=null,actualBalance;
-  if(live){if(g.players?.[actor]?.status!=='active')throw Error('ไม่พบผู้เล่น');}
-  else{playerRef=doc(db,mkm29RoomPath(id,false)+'/players/'+actor);const player=(await tx.get(playerRef)).data();if(!player||player.status==='inactive'||player.name!==actor)throw Error('ไม่พบผู้เล่น');actualBalance=player.totalPoints||0;}
+  if(!g||g.currentQuestionIndex!==round||!mkm29Enabled(g))throw Error('ข้อเปลี่ยนแล้ว');
+  const question=kind==='market'&&mkm29QuestionMarket(g);
+  if(question){if(g.status!=='question')throw Error('หมดเวลาซื้อไอเทมในข้อนี้');}
+  else{if(g.status!==(live?'summary':'results')||g.pz?.round!==round||g.pz.stage==='question')throw Error('ข้อเปลี่ยนแล้ว');const t=mod.remaining(g);if(t===null||t<=0)throw Error('หมดเวลาใช้สิทธิ์');}
+  let playerRef=null,actualBalance,player;
+  if(live){player=g.players?.[actor];if(player?.status!=='active')throw Error('ไม่พบผู้เล่น');if(question&&player.pending?.index===round)throw Error('ส่งคำตอบแล้ว');}
+  else{playerRef=doc(db,mkm29RoomPath(id,false)+'/players/'+actor);player=(await tx.get(playerRef)).data();if(!player||player.status==='inactive'||player.name!==actor)throw Error('ไม่พบผู้เล่น');actualBalance=player.totalPoints||0;if(question&&(player.answers||[]).some(a=>a.questionIndex===round))throw Error('ส่งคำตอบแล้ว');}
+  if(question&&!mkm29QuestionTimeOK(g,live,player))throw Error('หมดเวลาซื้อไอเทมในข้อนี้');
+  const roster=live?g.players:{...Object.fromEntries((g.publicLeaderboard||[]).map(p=>[p.name,p])),[actor]:player};
+  const state=question?mod.prepareQuestion(g,mkm29Roster(g,roster,live),live):g.pz;
   if(args.avatar)args={...args,avatar:srAvatarNormalize(args.avatar,actor)};
-  const out=mod.apply(g.pz,g.pzConfig,actor,kind,item,args,actualBalance);
-  const patch={pz:out.state};
+  const out=mod.apply(state,g.pzConfig,actor,kind,item,args,actualBalance),patch={pz:out.state};
   if(!live&&out.cost){
    tx.update(playerRef,{totalPoints:actualBalance-out.cost,pointsLastRound:actualBalance-out.cost});
    if(Array.isArray(g.publicLeaderboard))patch.publicLeaderboard=g.publicLeaderboard.map(p=>p.name===actor?{...p,totalPoints:actualBalance-out.cost,pointsLastRound:actualBalance-out.cost}:p);
@@ -7019,19 +7034,49 @@ async function mkm29Submit(id,live,actor,kind,item,args,round){
  });
 }
 function mkm29SetWaiting(root,text){
- const b=root?.querySelector('#next-sync-question-btn,#sr-next');if(b){b.disabled=true;b.textContent=text;}
+ const b=root?.querySelector('#next-sync-question-btn,#sr-next');if(b){if(!b.dataset.pzText)b.dataset.pzText=b.textContent;b.disabled=true;b.textContent=text;}
+}
+function mkm29Status(root,message,retry){
+ let box=root.querySelector('.pz-status');if(!box){box=document.createElement('div');box.className='pz-status';box.style.cssText='width:100%;box-sizing:border-box;background:#16384f;color:#fff;border:1px solid #71abc9;border-radius:12px;padding:10px;margin:10px 0;font-size:.9rem;text-align:center';root.prepend(box);}
+ box.textContent=message;if(retry){const b=document.createElement('button');b.type='button';b.className='ml-2 p-2 rounded bg-white text-indigo-800';b.textContent='ลองโหลดใหม่';b.onclick=retry;box.append(b);}
+}
+function mkm29Context(g,root,live,role,ids,id){return {g,root,room:(live?'live:':'sync:')+id,role,live,ids,showAvatars:g.showAvatars!==false,key:mkm22Key,avatar:(v,seed,size)=>srAvatarHTML(v,seed,size),makerHTML:srAvatarMakerHTML,maker:srAvatarMaker,submit:(...args)=>mkm29Submit(id,live,...args),history:role==='admin'?async()=>{const events=(g.pz?.events||[]).map(x=>x.msg).join('\n');return (events||'ยังไม่มีรายการ')+'\nรายการพลังลึกลับไม่เก็บชื่อผู้กระทำในข้อมูลห้องสาธารณะ';}:null};}
+function mkm29QuestionContext(mod,g,root,live,ids,id){
+ const actor=live?ids.find(x=>g.players?.[x]?.status==='active'&&g.players[x].pending?.index!==g.currentQuestionIndex):ids.find(x=>g.players?.[x]&&g.players[x].status!=='inactive'&&!(g.players[x].answers||[]).some(a=>a.questionIndex===g.currentQuestionIndex));
+ if(!actor||(!live&&!root.classList.contains('sync19-question-screen')))return null;
+ const roster=live?g.players:{...Object.fromEntries((g.publicLeaderboard||[]).map(p=>[p.name,p])),[actor]:g.players[actor]};
+ const state=mod.prepareQuestion(g,mkm29Roster(g,roster,live),live);
+ return {...mkm29Context({...g,pz:state},root,live,'student',[actor],id),timeBonus:live?0:g.players[actor]?.timeBonusThisQuestion||0};
+}
+async function mkm29OpenQuestionMarket(g,actor){
+ try{const mod=await mkm29LoadPower(),root=liveGameView.querySelector('.sync19-question-screen'),fresh=cachedGameData;
+  if(!root||fresh?.status!=='question'||fresh.currentQuestionIndex!==g.currentQuestionIndex)throw Error('ข้อเปลี่ยนแล้ว');
+  const latest={...fresh,players:cachedPlayerData};const c=mkm29QuestionContext(mod,latest,root,false,[actor],currentLiveGameId);
+  if(!c||!mod.openQuestionMarket(c))throw Error('หมดเวลาซื้อ หรือใช้สิทธิ์ซื้อไอเทมข้อนี้แล้ว');
+ }catch(e){showMessage(e.message||'เปิดไอเทมไม่สำเร็จ');}
 }
 function mkm29Render(g,live,role,ids,id){
  const token=++mkm29RenderToken,root=liveGameView.querySelector('.sync19-game,.sr-game');
- if(!root||!mkm29Enabled(g)||g.status!==(live?'summary':'results')){mkm29Module?.closeDialog();return;}
- if(!g.pz||g.pz.round!==g.currentQuestionIndex){if(role==='admin')mkm29SetWaiting(root,'กำลังเตรียมรอบพิเศษ…');return;}
+ if(g.status!=='question')document.getElementById('black-market-modal')?.classList.add('hidden');
+ const summary=g.status===(live?'summary':'results'),question=g.status==='question'&&role==='student'&&mkm29QuestionMarket(g);
+ if(!root||(!summary&&!question)){mkm29Module?.unmount();if(root)root.querySelectorAll('.pz-panel,.pz-status,.pz-stolen,.pz-question-market').forEach(e=>e.remove());return;}
+ if(question){
+  void mkm29LoadPower().then(mod=>{if(token!==mkm29RenderToken||!root.isConnected)return;const c=mkm29QuestionContext(mod,g,root,live,ids,id);if(!c){mod.unmount();return;}mod.mountQuestion(c,!!root.querySelector('#open-market-btn'));}).catch(e=>{if(token===mkm29RenderToken&&root.isConnected)mkm29Status(root,'โหลดไอเทมตลาดมืดไม่สำเร็จ',()=>mkm29Render(g,live,role,ids,id));});return;
+ }
+ if(!mkm29Enabled(g)){mkm29Module?.unmount();if(!g.cardMode&&!g.bossMode)mkm29Status(root,g.pzConfig?.disabledReason||(!g.pzConfig?'ห้องนี้สร้างก่อน V29 • สร้างห้องใหม่เพื่อใช้ Power Zone':'Power Zone และไอเทมตัวละครปิดสำหรับห้องนี้'));return;}
+ if(g.pzErrorRound===g.currentQuestionIndex){mkm29Module?.unmount();mkm29Status(root,'เตรียม Power Zone ไม่สำเร็จในข้อนี้ • ระบบจะลองใหม่ในข้อถัดไป');return;}
+ if(!g.pz||g.pz.round!==g.currentQuestionIndex||g.pz.stage==='question'){
+  mkm29Module?.unmount();mkm29Status(root,'กำลังเตรียมสิทธิ์พิเศษประจำข้อ…');
+  if(role==='admin'&&mkm29Lock(g)&&(live||g.scoresCalculated))mkm29SetWaiting(root,'กำลังเตรียม Power Zone…');return;
+ }
  if(role==='admin'&&!mkm29CanAdvance(g))mkm29SetWaiting(root,'🔒 รอนับเวลา Power Zone');
  void mkm29LoadPower().then(mod=>{
   if(token!==mkm29RenderToken||!root.isConnected)return;
-  // Preserve original next label when temporarily disabled before the module arrives.
-  const b=root.querySelector('#next-sync-question-btn,#sr-next');if(b&&!b.dataset.pzText)b.dataset.pzText=g.currentQuestionIndex+1>=g.shuffledQuiz.questions.length?'ดูผลการแข่งขัน':'ข้อต่อไป →';
-  mod.mount({g,root,room:(live?'live:':'sync:')+id,role,live,ids,showAvatars:g.showAvatars!==false,key:mkm22Key,avatar:(v,seed,size)=>srAvatarHTML(v,seed,size),makerHTML:srAvatarMakerHTML,maker:srAvatarMaker,submit:(...args)=>mkm29Submit(id,live,...args),history:role==='admin'?async()=>{const events=(g.pz?.events||[]).map(x=>x.msg).join('\n');return (events||'ยังไม่มีรายการ')+'\nรายการพลังลึกลับไม่เก็บชื่อผู้กระทำในข้อมูลห้องสาธารณะ';}:null});
- }).catch(e=>{console.warn('Power Zone',e);if(role==='admin'&&root.isConnected){const b=root.querySelector('#next-sync-question-btn,#sr-next');if(b){b.disabled=!mkm29CanAdvance(g);b.textContent=b.disabled?'โหลดพลังไม่สำเร็จ • รอครบเวลา':'ข้อต่อไป →';if(b.disabled){const deadline=g.pzOpenedAt,stamp=typeof deadline==='number'?deadline:deadline?.toMillis?.()??(typeof deadline?.seconds==='number'?deadline.seconds*1000+(deadline.nanoseconds||0)/1e6:null);if(stamp!==null&&stamp!==undefined)setTimeout(()=>{if(root.isConnected&&b.isConnected&&token===mkm29RenderToken&&mkm29CanAdvance(g)){b.disabled=false;b.textContent=b.dataset.pzText||'ข้อต่อไป →';}},Math.min(15000,Math.max(0,stamp+15000-Date.now()))+80);}}if(!root.querySelector('.pz-retry')){const retry=document.createElement('button');retry.className='pz-retry bg-white text-indigo-800 p-2 rounded';retry.textContent='ลองโหลด Power Zone อีกครั้ง';retry.onclick=()=>mkm29Render(g,live,role,ids,id);root.append(retry);}}});
+  root.querySelector('.pz-status')?.remove();mod.mount(mkm29Context(g,root,live,role,ids,id));
+ }).catch(e=>{console.warn('Power Zone',e);if(token!==mkm29RenderToken||!root.isConnected)return;
+  mkm29Status(root,'โหลด Power Zone ไม่สำเร็จ',()=>mkm29Render(g,live,role,ids,id));
+  if(role==='admin'){const b=root.querySelector('#next-sync-question-btn,#sr-next');if(b){b.disabled=!mkm29CanAdvance(g);if(b.disabled){const t=srTs(g.pzOpenedAt);if(t!==null)setTimeout(()=>{if(token===mkm29RenderToken&&b.isConnected&&mkm29CanAdvance(g)){b.disabled=false;b.textContent=b.dataset.pzText||'ข้อต่อไป →';}},Math.max(0,t+15000-Date.now())+100);}else b.textContent=b.dataset.pzText||'ข้อต่อไป →';}}
+ });
 }
 function mkm29KahootReceive(snapshot){
  if(snapshot?.hasPendingWrites)return;
