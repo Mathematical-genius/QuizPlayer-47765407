@@ -1400,7 +1400,9 @@ document.getElementById('cancel-wager-btn').addEventListener('click', () => {
 document.getElementById('confirm-wager-btn').addEventListener('click', () => {
     const wagerModal = document.getElementById('wager-modal');
     const hiddenInput = document.getElementById('selected-answer-index-hidden-wager');
-    const wagerAmount = document.getElementById('wager-slider').value;
+    const wagerAmount = Number(document.getElementById('wager-slider').value);
+    if(hiddenInput.dataset.roomId&&hiddenInput.dataset.roomId!==currentLiveGameId){wagerModal.classList.add('hidden');showMessage('ห้องเกมเปลี่ยนแล้ว');return;}
+    if(!Number.isFinite(wagerAmount)||wagerAmount<=0){showMessage('เลือกจำนวน P มากกว่า 0');return;}
 
     // ดึงข้อมูลที่เก็บไว้
     const answerValue = hiddenInput.dataset.answerValue;
@@ -1758,6 +1760,10 @@ async function resumeActiveGameSession() {
     }
 }
 
+// V29.3: independent game-P wagers, never academic scores.
+function mkm293WagerAllowed(g){
+ return !!g&&!g.cardMode&&!g.bossMode&&!g.speedRace&&g.gameVariant!=='exam_strict'&&(g.isWagerEnabled??g.isBlackMarketEnabled)===true;
+}
 async function handleUsePowerup(playerName, itemId, question, gameData, playerData) {
     const qIndex = gameData.currentQuestionIndex;
     const flagName = `powerupUsed_q${qIndex}_p${playerName}`;
@@ -1773,6 +1779,7 @@ async function handleUsePowerup(playerName, itemId, question, gameData, playerDa
 
     // กรณีพิเศษ: คูณเดิมพัน (ทำงานในเครื่อง)
     if (itemId === 'wagerMultiplier') {
+        if(!mkm293WagerAllowed(gameData)||!(Number(playerData.totalPoints)>0)){showMessage('ยังไม่มี P หรือห้องนี้ไม่เปิดเดิมพัน');return;}
         sessionStorage.setItem(flagName, itemId);
         playSystemSound('powerup'); // [เพิ่ม] เสียงใช้ไอเทม
         renderStudentSyncQuestionView(gameData);
@@ -2246,7 +2253,7 @@ function getCentralPotHTML(gameData) {
     // ▲▲▲
 
     const potValue = gameData.centralPot || 0;
-    const isMarketMode = gameData.isBlackMarketEnabled === true;
+    const isMarketMode = gameData.isBlackMarketEnabled === true || mkm293WagerAllowed(gameData);
 
     // ถ้าไม่ได้เปิดโหมดตลาดมืด ไม่ต้องแสดง
     if (!isMarketMode) return '';
@@ -4477,7 +4484,7 @@ if (gameData.gameVariant === 'exam_strict') {
 
     const maxPoints = Math.max(...allPlayersCalculated.map(p => p.totalPoints), -Infinity);
     const maxRawScore = Math.max(...allPlayersCalculated.map(p => p.realScore), -Infinity);
-    const isMarketMode = gameData.isBlackMarketEnabled === true;
+    const isMarketMode = gameData.isBlackMarketEnabled === true || mkm293WagerAllowed(gameData);
 
     // จัดเรียงและคำนวณอันดับ
     const sortedAllPlayers = [...allPlayersCalculated].sort((a, b) => {
@@ -4710,7 +4717,7 @@ function renderStudentAnonymousResultsView(gameData, questionIndexToShow) {
 
     const maxPoints = Math.max(...playersWithScores.map(p => p.totalPoints), -Infinity);
     const maxRawScore = Math.max(...playersWithScores.map(p => p.realScore), -Infinity);
-    const isMarketMode = gameData.isBlackMarketEnabled === true;
+    const isMarketMode = gameData.isBlackMarketEnabled === true || mkm293WagerAllowed(gameData);
 
     const sortedPlayers = [...playersWithScores].sort((a, b) => {
         if (isMarketMode) {
@@ -4902,7 +4909,7 @@ function renderStudentCompetitionResultsView(gameData, questionIndexToShow) {
         return { ...p, realScore: realScore, totalPoints: points, answers: answersToConsider };
     });
 
-    const isMarketMode = gameData.isBlackMarketEnabled === true;
+    const isMarketMode = gameData.isBlackMarketEnabled === true || mkm293WagerAllowed(gameData);
 
     const sortedPlayers = [...playersWithScores].sort((a, b) => {
         if (isMarketMode) {
@@ -5099,12 +5106,18 @@ const isExamMode = (gameData.gameVariant === 'exam_strict');
     const variant = gameData.gameVariant || 'classic';
     const isSecretScoreMode = ['reveal_at_end', 'anonymous_reveal_end', 'competition'].includes(variant);
 
-    if (gameData.isBlackMarketEnabled === true && !isExamMode) {
-        if (isSecretScoreMode) {
-            if (!activePowerup) {
-                 marketAndInventoryHTML = `<div class="flex justify-center my-4"><button id="use-powerup-wagerMultiplier-instant" class="bg-gradient-to-r from-red-500 to-pink-600 text-white shadow-lg border-4 border-white/20 active:scale-95 animate-pulse py-3 px-6 rounded-full font-bold transition-all flex flex-col items-center gap-1"><div class="flex items-center gap-2"><i class="fas fa-rocket"></i> <span>เดิมพันหมดหน้าตัก! (วัดดวง)</span></div><span class="text-[10px] opacity-90 font-normal">(ผิด=โดดตบ 10 ครั้ง!)</span></button></div>`;
+    let wagerButtons = "";
+            if (mkm293WagerAllowed(gameData) && !activePowerup) {
+                 const canWager = Number(playerData.totalPoints)>0;
+                 const wagerBtnClass = canWager ? "bg-yellow-400 text-yellow-900 hover:bg-yellow-500 shadow-md border-b-4 border-yellow-600 active:border-b-0 active:translate-y-1" : "bg-gray-400 text-gray-600 cursor-not-allowed border-b-4 border-gray-500 opacity-70";
+                 const instantWagerBtnClass = canWager ? "bg-gradient-to-r from-red-500 to-pink-600 text-white shadow-md border-b-4 border-red-800 active:border-b-0 active:translate-y-1" : "bg-gray-400 text-gray-200 cursor-not-allowed border-b-4 border-gray-500 opacity-70";
+                 const wagerDisabledAttr = canWager ? "" : "disabled";
+                 
+                 wagerButtons = `<button id="use-powerup-wagerMultiplier" class="${wagerBtnClass} py-1 px-3 rounded-lg font-bold transition-all flex flex-col items-center justify-center min-h-[54px]" ${wagerDisabledAttr}><span class="text-sm flex items-center gap-1">💰 เดิมพันเลือกเอง</span></button><button id="use-powerup-wagerMultiplier-instant" class="${instantWagerBtnClass} py-1 px-3 rounded-lg font-bold transition-all flex flex-col items-center justify-center min-h-[54px]" ${wagerDisabledAttr}><span class="text-sm flex items-center gap-1"><i class="fas fa-rocket"></i> เดิมพันทุ่มหมด</span></button>`;
             }
-        } else {
+    if(isSecretScoreMode)wagerButtons=wagerButtons.replace(/<button id="use-powerup-wagerMultiplier".*?<\/button>/s,'');
+    if (gameData.isBlackMarketEnabled === true && !isExamMode) {
+        if (!isSecretScoreMode) {
             const playerPoints = playerData.totalPoints || 0;
             const playerPowerups = playerData.powerups || {};
              const inventoryButtons = [
@@ -5125,17 +5138,11 @@ const isExamMode = (gameData.gameVariant === 'exam_strict');
 
             let mainActionButtons = `<button id="open-market-btn" class="${marketBtnClass} py-2 px-4 rounded-lg font-semibold text-sm flex items-center min-h-[54px]" ${marketBtnDisabled}><i class="fas fa-store mr-2"></i> ${marketBtnText}</button>`;
 
-            if (!activePowerup) {
-                 const canWager = playerPoints > 0;
-                 const wagerBtnClass = canWager ? "bg-yellow-400 text-yellow-900 hover:bg-yellow-500 shadow-md border-b-4 border-yellow-600 active:border-b-0 active:translate-y-1" : "bg-gray-400 text-gray-600 cursor-not-allowed border-b-4 border-gray-500 opacity-70";
-                 const instantWagerBtnClass = canWager ? "bg-gradient-to-r from-red-500 to-pink-600 text-white shadow-md border-b-4 border-red-800 active:border-b-0 active:translate-y-1" : "bg-gray-400 text-gray-200 cursor-not-allowed border-b-4 border-gray-500 opacity-70";
-                 const wagerDisabledAttr = canWager ? "" : "disabled";
-                 
-                 mainActionButtons += `<button id="use-powerup-wagerMultiplier" class="${wagerBtnClass} py-1 px-3 rounded-lg font-bold transition-all flex flex-col items-center justify-center min-h-[54px]" ${wagerDisabledAttr}><span class="text-sm flex items-center gap-1">💰 เดิมพันเลือกเอง</span></button><button id="use-powerup-wagerMultiplier-instant" class="${instantWagerBtnClass} py-1 px-3 rounded-lg font-bold transition-all flex flex-col items-center justify-center min-h-[54px]" ${wagerDisabledAttr}><span class="text-sm flex items-center gap-1"><i class="fas fa-rocket"></i> เดิมพันทุ่มหมด</span></button>`;
-            }
+            mainActionButtons += wagerButtons;
             marketAndInventoryHTML = `<div class="flex flex-col items-center gap-2 my-4 p-2 bg-black/20 rounded-lg"><div class="flex flex-wrap justify-center items-stretch gap-2 w-full">${mainActionButtons}</div><div class="flex flex-wrap gap-1 items-center justify-center mt-1">${inventoryButtons || ''}</div></div>`;
         }
     }
+    if(!marketAndInventoryHTML&&wagerButtons)marketAndInventoryHTML='<div class="flex flex-wrap justify-center gap-2 my-4 p-2 bg-black/20 rounded-lg">'+wagerButtons+'</div>';
     
     // --- [Status Banners] ---
     let activePowerupHTML = '';
@@ -5244,7 +5251,7 @@ const isExamMode = (gameData.gameVariant === 'exam_strict');
         const qIndex = gameData.currentQuestionIndex;
         const flagName = `powerupUsed_q${qIndex}_p${playerName}`;
         const activePowerup = sessionStorage.getItem(flagName);
-        const isWagerMode = activePowerup === 'wagerMultiplier';
+        const isWagerMode = activePowerup === 'wagerMultiplier' && mkm293WagerAllowed(gameData);
         const playerData = gameData.players[playerName];
 
         if (isWagerMode) {
@@ -5259,10 +5266,11 @@ const isExamMode = (gameData.gameVariant === 'exam_strict');
                 const display = document.getElementById('wager-amount-display');
                 const maxPointsEl = document.getElementById('wager-max-points');
                 const currentPoints = playerData.totalPoints || 0;
-                slider.max = currentPoints; slider.value = currentPoints; display.textContent = currentPoints;
+                slider.max = currentPoints; slider.step = Number.isInteger(currentPoints)?"1":"any"; slider.value = currentPoints; display.textContent = currentPoints;
                 maxPointsEl.textContent = currentPoints;
                 slider.oninput = () => { display.textContent = slider.value; }; 
                 const hiddenInput = document.getElementById('selected-answer-index-hidden-wager');
+                hiddenInput.dataset.roomId=currentLiveGameId;
                 hiddenInput.dataset.answerValue = answerValue;
                 hiddenInput.dataset.question = JSON.stringify(question);
                 hiddenInput.dataset.gameData = JSON.stringify(gameData);
@@ -5339,9 +5347,10 @@ const isExamMode = (gameData.gameVariant === 'exam_strict');
         document.getElementById('use-powerup-fiftyFifty')?.addEventListener('click', (e) => { e.target.disabled = true; handleUsePowerup(currentPlayerOnDevice, 'fiftyFifty', q, gameData, playerData); });
         document.getElementById('use-powerup-secondChance')?.addEventListener('click', (e) => { e.target.disabled = true; handleUsePowerup(currentPlayerOnDevice, 'secondChance', q, gameData, playerData); });
         document.getElementById('use-powerup-revealOptions')?.addEventListener('click', (e) => { e.target.disabled = true; handleUsePowerup(currentPlayerOnDevice, 'revealOptions', q, gameData, playerData); });
-        document.getElementById('use-powerup-wagerMultiplier')?.addEventListener('click', (e) => { e.target.disabled = true; sessionStorage.setItem('instantWager', 'false'); handleUsePowerup(currentPlayerOnDevice, 'wagerMultiplier', q, gameData, playerData); });
+
     }
-    if (gameData.isBlackMarketEnabled === true) {
+    if (mkm293WagerAllowed(gameData)) {
+        document.getElementById('use-powerup-wagerMultiplier')?.addEventListener('click', (e) => { e.target.disabled = true; sessionStorage.setItem('instantWager', 'false'); handleUsePowerup(currentPlayerOnDevice, 'wagerMultiplier', q, gameData, playerData); });
         document.getElementById('use-powerup-wagerMultiplier-instant')?.addEventListener('click', (e) => { e.target.disabled = true; sessionStorage.setItem('instantWager', 'true'); handleUsePowerup(currentPlayerOnDevice, 'wagerMultiplier', q, gameData, playerData); });
     }
 }
@@ -5437,8 +5446,16 @@ function switchPlayerOnDevice(selectedName, gameData) {
     }
 }
 
+const mkm293Submitting=new Set();
 async function handleSyncAnswerSubmit(answerValue, question, gameData, playerName, isConfident, wagerAmount = 0) {
+    if(!currentLiveGameId)return;
+    const submitRoomId=currentLiveGameId;
+    const submitKey=JSON.stringify([submitRoomId,gameData.currentQuestionIndex,playerName]);
+    if(mkm293Submitting.has(submitKey))return;
+    if((gameData.players[playerName]?.answers||[]).some(a=>a.questionIndex===gameData.currentQuestionIndex))return;
+    mkm293Submitting.add(submitKey);
     document.querySelectorAll('.live-answer-btn, #sync-submit-btn').forEach(b => b.disabled = true);
+    try {
 
     const qIndex = gameData.currentQuestionIndex;
     const playerData = gameData.players[playerName] || {}; 
@@ -5449,7 +5466,8 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
     let answerText = answerValue;
 
     // ตรวจคำตอบ (เหมือนเดิม)
-    switch(questionType) {
+    if(question.onetComplex)isCorrect=onetComplexCorrect(answerValue,question);
+    else switch(questionType) {
         case 'true_false':
             const answerIndexTF = parseInt(answerValue); 
             const correctBool = (question.correctAnswer === true || String(question.correctAnswer).toLowerCase() === 'true');
@@ -5482,8 +5500,10 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
     // 2. ตรวจสอบสถานะต่างๆ (Powerups, Wager, etc.)
     // O-NET Mode จะไม่มี Powerups แต่มี Wager/Confidence ได้
     const flagName = `powerupUsed_q${qIndex}_p${playerName}`;
-    const activePowerup = isOnetMode ? null : sessionStorage.getItem(flagName); // O-NET ไม่มี item
-    const isWagerMode = activePowerup === 'wagerMultiplier' || (isOnetMode && parseInt(wagerAmount) > 0); // O-NET เดิมพันได้
+    const localPowerup=sessionStorage.getItem(flagName), betAmount=Number(wagerAmount);
+    const isWagerMode=mkm293WagerAllowed(gameData)&&Number.isFinite(betAmount)&&betAmount>0;
+    if(Number(wagerAmount)!==0&&!isWagerMode)throw new Error('เดิมพันไม่ถูกต้องหรือไม่ได้เปิดใช้');
+    const activePowerup=isWagerMode?'wagerMultiplier':(isOnetMode||localPowerup==='wagerMultiplier'?null:localPowerup);
     
     // Logic ทั่วไป
     const isInsurance = !isOnetMode && activePowerup === 'insurance';
@@ -5496,7 +5516,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
 
     // --- คำนวณ Points (ใช้ Logic เดียวกับโหมดปกติ) ---
     if (isWagerMode) {
-        const betAmount = parseInt(wagerAmount, 10) || 0;
+        if(betAmount>Number(playerData.totalPoints||0)+1e-9)throw new Error("P ไม่เพียงพอ กรุณาเลือกจำนวนใหม่");
         // เดิมพัน: ถูกได้เพิ่ม 2 เท่าของเงิน, ผิดเสียเงินเดิมพัน
         pointsForThisQuestion = isCorrect ? (betAmount * 2) : -betAmount;
     
@@ -5523,7 +5543,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
     }
 
     // Effect พิเศษ (ปิดใน O-NET)
-    if (!isOnetMode) {
+    if (!isOnetMode && !isWagerMode) {
         if (isFireActive && pointsForThisQuestion > 0) pointsForThisQuestion *= 2; 
         if (isJinxed && !isCorrect && pointsForThisQuestion < 0) pointsForThisQuestion *= 2; 
         if (!isCorrect && isInsurance) pointsForThisQuestion = 0;
@@ -5535,7 +5555,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
     // สร้าง Object บันทึก
     const answerRecord = {
         questionIndex: qIndex,
-        questionId: question.id,
+        questionId: question.id??String(qIndex),
         answer: answerValue, 
         answerText: answerText,
         isCorrect: isCorrect,
@@ -5544,7 +5564,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
         pointsAwarded: pointsForThisQuestion,
         ...(mkm29Enabled(gameData)?{pzBase:isCorrect?weight*(gameData.isConfidenceScoringEnabled&&isConfident?2:1):0,pzTime:Date.now(),pzWeight:isCorrect?weight:0}:{}),
         powerupUsed: activePowerup,
-        wagerAmount: parseInt(wagerAmount, 10) || 0,
+        wagerAmount: isWagerMode?betAmount:0,
         
         wasJinxed: isJinxed,
         wasForced: isForced,
@@ -5553,7 +5573,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
         streakActive: !isOnetMode && (baseStreak >= 3)
     };
 
-    const playerRef = doc(db, `artifacts/${appId}/public/data/syncGames/${currentLiveGameId}/players`, playerName);
+    const playerRef = doc(db, `artifacts/${appId}/public/data/syncGames/${submitRoomId}/players`, playerName);
     const existingAnswers = playerData.answers || [];
     const otherAnswers = existingAnswers.filter(ans => ans.questionIndex !== qIndex);
     const newAnswersArray = [...otherAnswers, answerRecord];
@@ -5579,7 +5599,7 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
         totalPoints: increment(pointsForThisQuestion),
         ...(mkm29Enabled(gameData)?{submittedAt:serverTimestamp()}:{}),
         answered: true,
-        lastAnswerIndex: (questionType === 'multiple_choice' || questionType === 'true_false') ? parseInt(answerValue) : null,
+        lastAnswerIndex: !question.onetComplex&&(questionType === 'multiple_choice' || questionType === 'true_false') ? parseInt(answerValue) : null,
         lastAnswerValue: answerText,
         isJinxed: false, isForcedConfident: false, timeBonusThisQuestion: 0,
         correctStreak: newStreak
@@ -5589,13 +5609,26 @@ async function handleSyncAnswerSubmit(answerValue, question, gameData, playerNam
         sessionStorage.removeItem('onSecondChance');
     }
     
-    try {
-        await updateDoc(playerRef, updatePayload);
+    if(currentLiveGameId!==submitRoomId)throw new Error('ห้องเกมเปลี่ยนแล้ว');
+    if(isWagerMode){
+        const roomRef=doc(db,`artifacts/${appId}/public/data/syncGames`,submitRoomId);
+        await runTransaction(db,async tx=>{
+            const room=(await tx.get(roomRef)).data();
+            const player=(await tx.get(playerRef)).data();
+            if(!room||!player||room.status!=='question'||room.currentQuestionIndex!==qIndex||!mkm293WagerAllowed(room))throw new Error('หมดเวลาส่งคำตอบแล้ว');
+            const answers=player.answers||[];
+            if(answers.some(a=>a.questionIndex===qIndex))return;
+            if(!(Number(player.totalPoints||0)>=betAmount-1e-9))throw new Error('P ไม่พอ กรุณาเลือกจำนวนใหม่');
+            const merged=[...answers,answerRecord];
+            const score=merged.reduce((sum,a)=>sum+(a.isCorrect?(room.shuffledQuiz.questions[a.questionIndex]?getQuestionWeight(room.shuffledQuiz,room.shuffledQuiz.questions[a.questionIndex]):1):0),0);
+            tx.update(playerRef,{...updatePayload,answers:merged,score,totalPoints:Number(player.totalPoints||0)+pointsForThisQuestion,correctStreak:isCorrect?(player.correctStreak||0)+1:0});
+        });
+    }else await updateDoc(playerRef, updatePayload);
     } catch (error) {
         console.error("Error submitting answer:", error);
-        showMessage("ส่งคำตอบไม่สำเร็จ กรุณาลองใหม่");
+        showMessage("ส่งคำตอบไม่สำเร็จ: "+(error?.message||"กรุณาลองใหม่"));
         document.querySelectorAll('.live-answer-btn, #sync-submit-btn').forEach(b => b.disabled = false);
-    }
+    }finally{mkm293Submitting.delete(submitKey);}
 }
 
 const allMarketItems = [
@@ -6992,12 +7025,12 @@ async function srClose(){return undefined;}
 fqSetup();
 
 
-let mkm28GameModule,mkm28GameJob;function mkm28LoadGameModes(){if(mkm28GameModule)return Promise.resolve(mkm28GameModule);if(!mkm28GameJob)mkm28GameJob=import('./modules/game-modes.js?v=29.2').then(m=>mkm28GameModule=m).catch(e=>{mkm28GameJob=null;throw e;});return mkm28GameJob;}
+let mkm28GameModule,mkm28GameJob;function mkm28LoadGameModes(){if(mkm28GameModule)return Promise.resolve(mkm28GameModule);if(!mkm28GameJob)mkm28GameJob=import('./modules/game-modes.js?v=29.3').then(m=>mkm28GameModule=m).catch(e=>{mkm28GameJob=null;throw e;});return mkm28GameJob;}
 // V29 Power Zone integration — loaded only in a configured room.
 let mkm29Module=null,mkm29Job=null,mkm29RenderToken=0;
 function mkm29LoadPower(){
  if(mkm29Module)return Promise.resolve(mkm29Module);
- if(!mkm29Job)mkm29Job=import('./modules/power-zone.js?v=29.2').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
+ if(!mkm29Job)mkm29Job=import('./modules/power-zone.js?v=29.3').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
  return mkm29Job;
 }
 function mkm29Enabled(g){return !!(g?.pzConfig?.power||g?.pzConfig?.market);}
