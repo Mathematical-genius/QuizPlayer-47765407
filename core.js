@@ -7030,7 +7030,7 @@ let mkm28GameModule,mkm28GameJob;function mkm28LoadGameModes(){if(mkm28GameModul
 let mkm29Module=null,mkm29Job=null,mkm29RenderToken=0;
 function mkm29LoadPower(){
  if(mkm29Module)return Promise.resolve(mkm29Module);
- if(!mkm29Job)mkm29Job=import('./modules/power-zone.js?v=29.3').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
+ if(!mkm29Job)mkm29Job=import('./modules/power-zone.js?v=29.3-30s').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
  return mkm29Job;
 }
 function mkm29Enabled(g){return !!(g?.pzConfig?.power||g?.pzConfig?.market);}
@@ -7038,7 +7038,7 @@ function mkm29RoomPath(id,live){return live?srPath(id):'artifacts/'+appId+'/publ
 function mkm29Roster(g,players,live){return Object.entries(players||{}).filter(([,p])=>p?.name&&p.status!=='inactive').map(([id,p])=>({id:live?id:p.name,p,label:live?(g.raceJoinMode==='nickname'?p.name:mkmGivenName(p.name)):(syncAnonEnabled(g)&&!g.isAnonymousRevealed?(g.playerNicknames?.[p.name]||'ผู้เล่น'):mkmGivenName(p.name)),original:srAvatarNormalize(p.avatar,live?id:'sync:'+p.name)}));}
 function mkm29QuestionMarket(g){return !!(g?.pzConfig?.market&&g.pzConfig.marketPhase==='question');}
 function mkm29Lock(g){return !!(g?.pzConfig?.power||(g?.pzConfig?.market&&g.pzConfig.marketPhase!=='question'));}
-function mkm29CanAdvance(g){if(!mkm29Lock(g)||g.pzErrorRound===g.currentQuestionIndex)return true;if(!g.pz||g.pz.round!==g.currentQuestionIndex||g.pz.stage==='question')return false;const a=g.pzOpenedAt;const t=typeof a==='number'?a:a?.toMillis?.()??(typeof a?.seconds==='number'?a.seconds*1000+(a.nanoseconds||0)/1e6:null);return t!==null&&t!==undefined&&Date.now()>=t+15000;}
+function mkm29CanAdvance(g){if(!mkm29Lock(g)||g.pzErrorRound===g.currentQuestionIndex)return true;if(!g.pz||g.pz.round!==g.currentQuestionIndex||g.pz.stage==='question')return false;const a=g.pzOpenedAt;const t=typeof a==='number'?a:a?.toMillis?.()??(typeof a?.seconds==='number'?a.seconds*1000+(a.nanoseconds||0)/1e6:null);return t!==null&&t!==undefined&&Date.now()>=t+30000;}
 function mkm29QuestionTimeOK(g,live,p){if(!live&&g.timerMode!=='per_question')return true;const t=srTs(g.questionDisplayedAt);return t!==null&&Date.now()<t+Number(g.timerDuration)*1000+(live?0:Number(p?.timeBonusThisQuestion||0));}
 async function mkm29Submit(id,live,actor,kind,item,args,round){
  const mod=await mkm29LoadPower();
@@ -7108,7 +7108,7 @@ function mkm29Render(g,live,role,ids,id){
   root.querySelector('.pz-status')?.remove();mod.mount(mkm29Context(g,root,live,role,ids,id));
  }).catch(e=>{console.warn('Power Zone',e);if(token!==mkm29RenderToken||!root.isConnected)return;
   mkm29Status(root,'โหลด Power Zone ไม่สำเร็จ',()=>mkm29Render(g,live,role,ids,id));
-  if(role==='admin'){const b=root.querySelector('#next-sync-question-btn,#sr-next');if(b){b.disabled=!mkm29CanAdvance(g);if(b.disabled){const t=srTs(g.pzOpenedAt);if(t!==null)setTimeout(()=>{if(token===mkm29RenderToken&&b.isConnected&&mkm29CanAdvance(g)){b.disabled=false;b.textContent=b.dataset.pzText||'ข้อต่อไป →';}},Math.max(0,t+15000-Date.now())+100);}else b.textContent=b.dataset.pzText||'ข้อต่อไป →';}}
+  if(role==='admin'){const b=root.querySelector('#next-sync-question-btn,#sr-next');if(b){b.disabled=!mkm29CanAdvance(g);if(b.disabled){const t=srTs(g.pzOpenedAt);if(t!==null)setTimeout(()=>{if(token===mkm29RenderToken&&b.isConnected&&mkm29CanAdvance(g)){b.disabled=false;b.textContent=b.dataset.pzText||'ข้อต่อไป →';}},Math.max(0,t+30000-Date.now())+100);}else b.textContent=b.dataset.pzText||'ข้อต่อไป →';}}
  });
 }
 function mkm29KahootReceive(snapshot){
