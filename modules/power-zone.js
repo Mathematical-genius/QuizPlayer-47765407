@@ -62,6 +62,9 @@ function selectWinners(rows,mode,seed){
  return out;
 }
 const ATTACKS=new Set(['steal','shrink','swap','egg','ice','flip','zombie','box','wand']);
+const FINAL_BLOCKED_POWER=new Set(['steal','shrink','swap','egg','ice','flip']);
+const FINAL_BLOCKED_MARKET=new Set(['zombie','box','wand','blackhole','meteor']);
+function isFinalRound(g){const n=g?.shuffledQuiz?.questions?.length||0;return n>0&&Number(g?.currentQuestionIndex)>=n-1;}
 const DECORS=['giant','party','rainbow','pet','clone','evolve','mutate','dragon'];
 function visibleAvatar(state,p){
  const partner=state.entries.find(e=>e.curse==='swap'&&e.swapId===p.id);
@@ -70,7 +73,7 @@ function visibleAvatar(state,p){
  return p.avatar||p.original;
 }
 function restore(p,round){if(p.curse){p.curse='';p.swapId='';p.immune=round+1;} p.decoyStolen=false;}
-function shop(round){const fixed=['key','cure','decoy'];const pool=MARKET.map(x=>x[0]).filter(id=>!fixed.includes(id));let start=(Math.floor(round/3)*5)%pool.length;return [...fixed,...Array.from({length:5},(_,i)=>pool[(start+i)%pool.length])]}
+function shop(round,finalRound=false){if(finalRound){const fixed=['key','cure','rewind','savior','decoy'];const pool=MARKET.map(x=>x[0]).filter(id=>!fixed.includes(id)&&!FINAL_BLOCKED_MARKET.has(id));const start=(Math.floor(round/3)*3)%Math.max(1,pool.length);return [...fixed,...Array.from({length:Math.min(3,pool.length)},(_,i)=>pool[(start+i)%pool.length])];}const fixed=['key','cure','decoy'];const pool=MARKET.map(x=>x[0]).filter(id=>!fixed.includes(id));let start=(Math.floor(round/3)*5)%pool.length;return [...fixed,...Array.from({length:5},(_,i)=>pool[(start+i)%pool.length])]}
 function openRound(g,roster,seed,live=false){
  const cfg=g.pzConfig;if(!cfg?.power&&!cfg?.market)return null;
  const round=g.currentQuestionIndex,prior=g.pz;
@@ -95,7 +98,7 @@ function openRound(g,roster,seed,live=false){
   else events.push({seq:++serial,msg:'👑 '+(p.alias||p.label)+' ไม่เสีย P จากการจองมงกุฎ',type:'pirate'});
   p.piratePending=false;delete p.pirateOrder;
  }
- return {round,stage:'results',entries,winners,shop:cfg.market?shop(round):[],events:events.slice(-8),serial};
+ const finalRound=isFinalRound(g);return {round,stage:'results',finalRound,entries,winners,shop:cfg.market?shop(round,finalRound):[],events:events.slice(-8),serial};
 }
 // Prepare the current question from the last committed room state, without a new read/write.
 function prepareQuestion(g,roster,live=false){
@@ -106,7 +109,7 @@ function prepareQuestion(g,roster,live=false){
   const old=entries.get(id)||{};
   entries.set(id,{active:true,correct:false,score:n(p.score),base:0,time:null,received:0,curse:'',immune:-1,used:false,bought:false,pirate:false,...old,id,label,original,balance:live?n(old.balance):n(p.totalPoints)});
  }
- return {round,stage:'question',entries:[...entries.values()],winners:prior?.winners||[],shop:shop(round),events:same?(prior.events||[]):[],serial:same?n(prior.serial):0};
+ const finalRound=isFinalRound(g);return {round,stage:'question',finalRound,entries:[...entries.values()],winners:prior?.winners||[],shop:shop(round,finalRound),events:same?(prior.events||[]):[],serial:same?n(prior.serial):0};
 }
 function targetOptions(state,actor,mode){
  return state.entries.filter(e=>e.id!==actor&&e.active&&(mode==='copy'?DECORS.some(k=>!!e[k]):!state.winners.some(w=>w.id===e.id)&&!e.pirate&&!e.curse&&e.immune<state.round&&!state.entries.some(x=>x.curse==='swap'&&x.swapId===e.id)));
@@ -115,6 +118,8 @@ function fail(s){throw Error(s)}
 function apply(state,cfg,actor,kind,id,args={},actualBalance){
  const st=copy(state),p=st.entries.find(e=>e.id===actor&&e.active);if(!p)fail('ไม่พบผู้เล่น');
  const power=kind==='power',def=(power?POWER:MARKET).find(d=>d[0]===id);if(!def)fail('ไม่พบไอเทม');
+ if(st.finalRound&&power&&FINAL_BLOCKED_POWER.has(id))fail('ข้อสุดท้ายงดใช้พลังแกล้งเพื่อน');
+ if(st.finalRound&&!power&&FINAL_BLOCKED_MARKET.has(id))fail('ข้อสุดท้ายงดใช้ไอเทมแกล้งเพื่อน');
  if(power){if(st.stage==='question')fail('เลือกพลังได้เฉพาะหน้าเฉลย');if((!cfg.power&&!p.pirate)||(!p.pirate&&!st.winners.some(w=>w.id===actor))||p.used)fail('ไม่มีสิทธิ์หรือใช้สิทธิ์แล้ว');}
  else{if(cfg.marketPhase==='question'&&st.stage!=='question')fail('ตลาดเปิดเฉพาะระหว่างตอบคำถาม');if(!cfg.market||p.bought||!st.shop.includes(id))fail('ตลาดปิด หรือใช้สิทธิ์ซื้อข้อนี้แล้ว');if(actualBalance!==undefined)p.balance=n(actualBalance);if(p.balance<def[4])fail('แต้ม P ไม่พอ');}
  const target=st.entries.find(e=>e.id===args.target);
@@ -237,7 +242,9 @@ function openDialog(c,actor,kind,initial){
  if(!canAct(c))return;closeDialog();const st=c.g.pz,p=st.entries.find(e=>e.id===actor);if(!p)return;
  const root=document.createElement('div');root.className='pz-overlay';root.innerHTML='<section class="pz-dialog" role="dialog" aria-modal="true" aria-label="เลือกพลังพิเศษ"><div class="pz-header"><span>'+(kind==='power'?'⚡ Power Zone':'🕶️ ตลาดมืด')+' • '+E(nm(p))+'</span><span data-pz-clock></span><button type="button" class="pz-action" data-pz-cancel>✕</button></div><div class="pz-note">'+(kind==='power'?'เลือก 1 อย่างต่อข้อ':'กระเป๋า '+p.balance+' P • ซื้อไอเทมตัวละครได้ 1 อย่างต่อข้อ')+'</div><div class="pz-scroll"><div class="pz-grid"></div><div data-pz-fields></div></div><div class="pz-footer"><span class="pz-feedback" role="status"></span><button type="button" class="pz-action" data-pz-send disabled>ยืนยัน</button></div></section>';
  document.body.append(root);dialog={root,room:c.room,round:st.round,actor,kind,question:c.question};
- const defs=kind==='power'?POWER:MARKET.filter(d=>st.shop.includes(d[0]));
+ const finalRound=!!(st.finalRound||isFinalRound(c.g));
+ const defs=kind==='power'?(finalRound?POWER.filter(d=>!FINAL_BLOCKED_POWER.has(d[0])):POWER):MARKET.filter(d=>st.shop.includes(d[0])&&(!finalRound||!FINAL_BLOCKED_MARKET.has(d[0])));
+ if(finalRound&&kind==='power'&&FINAL_BLOCKED_POWER.has(initial))initial=null;
  const grid=root.querySelector('.pz-grid'),fields=root.querySelector('[data-pz-fields]'),send=root.querySelector('[data-pz-send]'),feedback=root.querySelector('.pz-feedback');
  let selected=null,maker=null;
  grid.innerHTML=defs.map(d=>'<button type="button" class="pz-card" data-item="'+d[0]+'" aria-pressed="false" '+(kind==='market'&&(p.balance<d[4]||(d[0]==='pirate'&&(!c.g.pzConfig.power||(!c.question&&(!st.winners||st.winners.length+st.entries.filter(e=>e.pirate).length>=3||st.winners.some(w=>w.id===actor))))))?'disabled':'')+'><strong>'+d[1]+'</strong>'+E(d[2])+(kind==='market'?' • '+d[4]+'P':'')+'<small>'+E(d[3])+'</small></button>').join('');
@@ -264,11 +271,12 @@ function mount(c){
  if(c.role==='admin'){if(historyRoom!==c.room){historyRoom=c.room;historyEvents.clear();}for(const event of g.pz.events)historyEvents.set(g.pz.round+':'+event.seq,'ข้อ '+(g.pz.round+1)+' • '+event.msg);}
  const st=g.pz,panel=document.createElement('section');panel.className='pz-panel';
  const winners=st.winners.map(w=>{const p=st.entries.find(e=>e.id===w.id);return '<span class="pz-chip">🏅 '+E(nm(p))+' • '+E(w.label)+'</span>'}).join('');
- panel.innerHTML='<div class="pz-header"><span>'+(g.pzConfig.power?'⚡ Power Zone':'🕶️ สถานะไอเทม')+' • ข้อ '+(st.round+1)+'</span>'+(g.pzConfig.power||g.pzConfig.marketPhase!=='question'?'<span data-pz-time></span>':'')+'</div>'+(winners?'<div class="pz-winners">'+winners+'</div>':'<div class="pz-note">ไม่มีผู้ได้รับสิทธิ์ในข้อนี้</div>')+'<div class="pz-events">'+st.events.slice(-4).map(e=>'<div>'+E(e.msg)+'</div>').join('')+'</div>';
+ const finalRound=!!(st.finalRound||isFinalRound(g));
+ panel.innerHTML='<div class="pz-header"><span>'+(g.pzConfig.power?'⚡ Power Zone':'🕶️ สถานะไอเทม')+' • ข้อ '+(st.round+1)+(finalRound?' (ข้อสุดท้าย • งดแกล้งเพื่อน)':'')+'</span>'+(g.pzConfig.power||g.pzConfig.marketPhase!=='question'?'<span data-pz-time></span>':'')+'</div>'+(winners?'<div class="pz-winners">'+winners+'</div>':'<div class="pz-note">ไม่มีผู้ได้รับสิทธิ์ในข้อนี้</div>')+'<div class="pz-events">'+st.events.slice(-4).map(e=>'<div>'+E(e.msg)+'</div>').join('')+'</div>';
  if(c.role==='student'){
   for(const id of c.ids){const p=st.entries.find(e=>e.id===id);if(!p)continue;const row=document.createElement('div');row.innerHTML='<div class="pz-note">'+E(nm(p))+' • 💰 '+n(p.balance)+' P</div>';
-   if(g.pzConfig.power&&(st.winners.some(w=>w.id===id)||p.pirate)){const b=document.createElement('button');b.className='pz-action';b.dataset.pzChoose='power';b.dataset.unavailable=p.used?'1':'0';b.textContent=p.used?'✓ ใช้สิทธิ์แล้ว':'⚡ เลือกพลังพิเศษ (15 พลัง)';b.onclick=()=>openDialog(ctx,id,'power');row.append(b);
-    if(!p.used){const steal=document.createElement('button');steal.className='pz-action';steal.dataset.pzChoose='power';steal.dataset.unavailable=targetOptions(st,id,'target').length?'0':'1';steal.textContent='👻 ขโมยตัวละคร';steal.onclick=()=>openDialog(ctx,id,'power','steal');row.append(steal);const note=document.createElement('div');note.className='pz-note';note.textContent=steal.dataset.unavailable==='1'?'ไม่มีเป้าหมายที่ขโมยได้ในข้อนี้ • เลือกพลังอื่นได้':'คุณได้รับสิทธิ์ฟรี 1 อย่าง • เลือกก่อนหมดเวลา';row.append(note);}
+   if(g.pzConfig.power&&(st.winners.some(w=>w.id===id)||p.pirate)){const b=document.createElement('button');b.className='pz-action';b.dataset.pzChoose='power';b.dataset.unavailable=p.used?'1':'0';b.textContent=p.used?'✓ ใช้สิทธิ์แล้ว':(finalRound?'⚡ เลือกพลังพิเศษ (9 พลัง)':'⚡ เลือกพลังพิเศษ (15 พลัง)');b.onclick=()=>openDialog(ctx,id,'power');row.append(b);
+    if(!p.used){if(!finalRound){const steal=document.createElement('button');steal.className='pz-action';steal.dataset.pzChoose='power';steal.dataset.unavailable=targetOptions(st,id,'target').length?'0':'1';steal.textContent='👻 ขโมยตัวละคร';steal.onclick=()=>openDialog(ctx,id,'power','steal');row.append(steal);const note=document.createElement('div');note.className='pz-note';note.textContent=steal.dataset.unavailable==='1'?'ไม่มีเป้าหมายที่ขโมยได้ในข้อนี้ • เลือกพลังอื่นได้':'คุณได้รับสิทธิ์ฟรี 1 อย่าง • เลือกก่อนหมดเวลา';row.append(note);}else{const note=document.createElement('div');note.className='pz-note';note.textContent='ข้อสุดท้ายงดพลังแกล้งเพื่อน • เลือกพลังตกแต่ง ป้องกัน หรือปลดปล่อยเพื่อนได้ฟรี 1 อย่าง';row.append(note);}}
    }else if(g.pzConfig.power){const note=document.createElement('div');note.className='pz-note';note.textContent='ข้อนี้ยังไม่ได้รับสิทธิ์พิเศษ';row.append(note)}
    if(g.pzConfig.market&&g.pzConfig.marketPhase!=='question'){const b=document.createElement('button');b.className='pz-action pz-market';b.dataset.pzChoose='market';b.dataset.unavailable=p.bought?'1':'0';b.textContent=p.bought?'✓ ซื้อแล้ว':'🕶️ ตลาดมืด';b.onclick=()=>openDialog(ctx,id,'market');row.append(b)}
    panel.append(row);

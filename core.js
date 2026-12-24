@@ -7030,7 +7030,7 @@ let mkm28GameModule,mkm28GameJob;function mkm28LoadGameModes(){if(mkm28GameModul
 let mkm29Module=null,mkm29Job=null,mkm29RenderToken=0;
 function mkm29LoadPower(){
  if(mkm29Module)return Promise.resolve(mkm29Module);
- if(!mkm29Job)mkm29Job=import('./modules/power-zone.js?v=29.3-30s').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
+ if(!mkm29Job)mkm29Job=import('./modules/power-zone.js?v=29.3-final').then(m=>mkm29Module=m).catch(e=>{mkm29Job=null;throw e;});
  return mkm29Job;
 }
 function mkm29Enabled(g){return !!(g?.pzConfig?.power||g?.pzConfig?.market);}
@@ -7088,11 +7088,61 @@ async function mkm29OpenQuestionMarket(g,actor){
   if(!c||!mod.openQuestionMarket(c))throw Error('หมดเวลาซื้อ หรือใช้สิทธิ์ซื้อไอเทมข้อนี้แล้ว');
  }catch(e){showMessage(e.message||'เปิดไอเทมไม่สำเร็จ');}
 }
+const MKM29_CURSE_LABEL={steal:'👻 ถูกขโมยตัวละคร',egg:'🥚 คำสาปไข่',ice:'🧊 ยุคน้ำแข็ง',flip:'🙃 กลับหัว',shrink:'🤏 พลังย่อส่วน',swap:'🔄 สลับร่าง',zombie:'🧟 เชื้อซอมบี้',box:'📦 กล่องจำศีล',wand:'🧙 ไม้กายสิทธิ์'};
+const MKM29_GAME24_BANK=[[1,1,1,8],[1,1,2,6],[1,1,2,7],[1,1,2,8],[1,1,2,9],[1,1,3,4],[1,1,3,5],[1,1,3,6],[1,1,3,7],[1,1,3,8],[1,1,3,9],[1,1,4,4],[1,1,4,5],[1,1,4,6],[1,1,4,7],[1,1,4,8],[1,1,4,9],[1,1,5,5],[1,1,5,6],[1,1,5,7],[1,1,5,8],[1,1,6,6],[1,1,6,8],[1,1,6,9],[1,1,8,8],[1,2,2,4],[1,2,2,5],[1,2,2,6],[1,2,2,7],[1,2,2,8],[1,2,2,9],[1,2,3,3],[1,2,3,4],[1,2,3,5],[1,2,3,6],[1,2,3,7],[1,2,3,8],[1,2,3,9],[1,2,4,4],[1,2,4,5],[1,2,4,6],[1,2,4,7],[1,2,4,8],[1,2,4,9],[1,2,5,5],[1,2,5,6],[1,2,5,7],[1,2,5,8],[1,2,5,9],[1,2,6,6],[1,2,6,7],[1,2,6,8],[1,2,6,9],[1,2,7,7],[1,2,7,8],[1,2,7,9],[1,2,8,8],[1,2,8,9],[1,3,3,3],[1,3,3,4],[1,3,3,5],[1,3,3,6],[1,3,3,7],[1,3,3,8],[1,3,3,9],[1,3,4,4],[1,3,4,5],[1,3,4,6],[1,3,4,7],[1,3,4,8],[1,3,4,9],[1,3,5,6],[1,3,5,7],[1,3,5,8],[1,3,5,9],[1,3,6,6],[1,3,6,7],[1,3,6,8],[1,3,6,9],[1,3,7,7],[1,3,7,8],[1,3,7,9],[1,3,8,8],[1,3,8,9],[1,3,9,9],[1,4,4,4],[1,4,4,5],[1,4,4,6],[1,4,4,7],[1,4,4,8],[1,4,4,9],[1,4,5,5],[1,4,5,6],[1,4,5,7],[1,4,5,8],[1,4,5,9],[1,4,6,6],[1,4,6,7],[1,4,6,8],[1,4,6,9],[1,4,7,7],[1,4,7,8],[1,4,7,9],[1,4,8,8],[1,4,8,9],[1,5,5,5],[1,5,5,6],[1,5,5,9],[1,5,6,6],[1,5,6,7],[1,5,6,8],[1,5,6,9],[1,5,7,8],[1,5,7,9],[1,5,8,8],[1,5,8,9],[1,5,9,9],[1,6,6,6],[1,6,6,8],[1,6,6,9],[1,6,7,9],[1,6,8,8],[1,6,8,9],[1,6,9,9],[1,7,7,9],[1,7,8,8],[1,7,8,9],[1,7,9,9],[1,8,8,8],[1,8,8,9],[2,2,2,3],[2,2,2,4],[2,2,2,5],[2,2,2,7],[2,2,2,8],[2,2,2,9],[2,2,3,3],[2,2,3,4],[2,2,3,5],[2,2,3,6],[2,2,3,7],[2,2,3,8],[2,2,3,9],[2,2,4,4],[2,2,4,5],[2,2,4,6],[2,2,4,7],[2,2,4,8],[2,2,4,9],[2,2,5,5],[2,2,5,6],[2,2,5,7],[2,2,5,8],[2,2,5,9],[2,2,6,6],[2,2,6,7],[2,2,6,8],[2,2,6,9],[2,2,7,7],[2,2,7,8],[2,2,8,8],[2,2,8,9],[2,3,3,3],[2,3,3,5],[2,3,3,6],[2,3,3,7],[2,3,3,8],[2,3,3,9],[2,3,4,4],[2,3,4,5],[2,3,4,6],[2,3,4,7],[2,3,4,8],[2,3,4,9],[2,3,5,5],[2,3,5,6],[2,3,5,7],[2,3,5,8],[2,3,5,9],[2,3,6,6],[2,3,6,7],[2,3,6,8],[2,3,6,9],[2,3,7,7],[2,3,7,8],[2,3,7,9],[2,3,8,8],[2,3,8,9],[2,3,9,9],[2,4,4,4],[2,4,4,5],[2,4,4,6],[2,4,4,7],[2,4,4,8],[2,4,4,9],[2,4,5,5],[2,4,5,6],[2,4,5,7],[2,4,5,8],[2,4,5,9],[2,4,6,6],[2,4,6,7],[2,4,6,8],[2,4,6,9],[2,4,7,7],[2,4,7,8],[2,4,7,9],[2,4,8,8],[2,4,8,9],[2,4,9,9],[2,5,5,7],[2,5,5,8],[2,5,5,9],[2,5,6,6],[2,5,6,7],[2,5,6,8],[2,5,6,9],[2,5,7,7],[2,5,7,8],[2,5,7,9],[2,5,8,8],[2,5,8,9],[2,6,6,6],[2,6,6,7],[2,6,6,8],[2,6,6,9],[2,6,7,8],[2,6,7,9],[2,6,8,8],[2,6,8,9],[2,6,9,9],[2,7,7,8],[2,7,8,8],[2,7,8,9],[2,8,8,8],[2,8,8,9],[2,8,9,9],[3,3,3,3],[3,3,3,4],[3,3,3,5],[3,3,3,6],[3,3,3,7],[3,3,3,8],[3,3,3,9],[3,3,4,4],[3,3,4,5],[3,3,4,6],[3,3,4,7],[3,3,4,8],[3,3,4,9],[3,3,5,5],[3,3,5,6],[3,3,5,7],[3,3,5,9],[3,3,6,6],[3,3,6,7],[3,3,6,8],[3,3,6,9],[3,3,7,7],[3,3,7,8],[3,3,7,9],[3,3,8,8],[3,3,8,9],[3,3,9,9],[3,4,4,4],[3,4,4,5],[3,4,4,6],[3,4,4,7],[3,4,4,8],[3,4,4,9],[3,4,5,5],[3,4,5,6],[3,4,5,7],[3,4,5,8],[3,4,5,9],[3,4,6,6],[3,4,6,8],[3,4,6,9],[3,4,7,7],[3,4,7,8],[3,4,7,9],[3,4,8,9],[3,4,9,9],[3,5,5,6],[3,5,5,7],[3,5,5,8],[3,5,5,9],[3,5,6,6],[3,5,6,7],[3,5,6,8],[3,5,6,9],[3,5,7,8],[3,5,7,9],[3,5,8,8],[3,5,8,9],[3,5,9,9],[3,6,6,6],[3,6,6,7],[3,6,6,8],[3,6,6,9],[3,6,7,7],[3,6,7,8],[3,6,7,9],[3,6,8,8],[3,6,8,9],[3,6,9,9],[3,7,7,7],[3,7,7,8],[3,7,7,9],[3,7,8,8],[3,7,8,9],[3,7,9,9],[3,8,8,8],[3,8,8,9],[3,8,9,9],[3,9,9,9],[4,4,4,4],[4,4,4,5],[4,4,4,6],[4,4,4,7],[4,4,4,8],[4,4,4,9],[4,4,5,5],[4,4,5,6],[4,4,5,7],[4,4,5,8],[4,4,6,8],[4,4,6,9],[4,4,7,7],[4,4,7,8],[4,4,7,9],[4,4,8,8],[4,4,8,9],[4,5,5,5],[4,5,5,6],[4,5,5,7],[4,5,5,8],[4,5,5,9],[4,5,6,6],[4,5,6,7],[4,5,6,8],[4,5,6,9],[4,5,7,7],[4,5,7,8],[4,5,7,9],[4,5,8,8],[4,5,8,9],[4,5,9,9],[4,6,6,6],[4,6,6,7],[4,6,6,8],[4,6,6,9],[4,6,7,7],[4,6,7,8],[4,6,7,9],[4,6,8,8],[4,6,8,9],[4,6,9,9],[4,7,7,7],[4,7,7,8],[4,7,8,8],[4,7,8,9],[4,7,9,9],[4,8,8,8],[4,8,8,9],[4,8,9,9],[5,5,5,5],[5,5,5,6],[5,5,5,9],[5,5,6,6],[5,5,6,7],[5,5,6,8],[5,5,7,7],[5,5,7,8],[5,5,8,8],[5,5,8,9],[5,5,9,9],[5,6,6,6],[5,6,6,7],[5,6,6,8],[5,6,6,9],[5,6,7,7],[5,6,7,8],[5,6,7,9],[5,6,8,8],[5,6,8,9],[5,6,9,9],[5,7,7,9],[5,7,8,8],[5,7,8,9],[5,8,8,8],[5,8,8,9],[6,6,6,6],[6,6,6,8],[6,6,6,9],[6,6,7,9],[6,6,8,8],[6,6,8,9],[6,7,8,9],[6,7,9,9],[6,8,8,8],[6,8,8,9],[6,8,9,9],[7,8,8,9]];
+const mkm29PodiumPickState=new Map();
+function mkm29RollGame24(){const base=MKM29_GAME24_BANK[Math.floor(Math.random()*MKM29_GAME24_BANK.length)];const arr=[...base];for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+function mkm29RollMul(){return 2+Math.floor(Math.random()*11);}
+function mkm29MountPodiumCurses(root,g){
+ if(!root||g?.status!=='podium'||g.bossMode||['exam_strict','competition'].includes(g.gameVariant)||!mkm29Enabled(g)||!Array.isArray(g.pz?.entries))return;
+ root.querySelectorAll('.pz-podium-curses').forEach(e=>e.remove());
+ const realName=e=>{const raw=g.players?.[e.id]?.name||(Array.isArray(g.publicLeaderboard)?g.publicLeaderboard.find(x=>x?.name===e.id)?.name:null)||e.id;return mkmGivenName(raw)||String(raw||e.label||e.id);};
+ const cursed=g.pz.entries.filter(e=>e&&e.active!==false&&e.curse).sort((a,b)=>realName(a).localeCompare(realName(b),'th'));
+ const box=document.createElement('section');box.className='pz-podium-curses';
+ if(!cursed.length){
+  box.style.cssText='width:100%;max-width:820px;margin:16px auto;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,#065f46,#0f766e);color:#ecfdf5;border:1px solid #34d39980;text-align:center;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.2)';
+  box.innerHTML='✨ ทุกคนรอดพ้นคำสาปครบทุกคน! ไม่มีใครต้องทำกิจกรรมพิเศษทางคณิตศาสตร์';
+ }else{
+  box.style.cssText='width:100%;max-width:820px;margin:16px auto;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#3b0764ee,#581c87ee);color:#faf5ff;border:2px solid #c084fc88;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.28)';
+  const roomKey=String(g.gamePin||currentLiveGameId||'podium');
+  const renderResult=st=>{
+   if(!st)return '<div style="margin-top:8px;font-size:12px;color:#e9d5ff;opacity:.85">เลือกกิจกรรมด้านบนเพื่อสุ่มโจทย์</div>';
+   if(st.mode==='mul')return '<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(254,243,199,.18);border:1px solid #fde68a88;border-radius:10px;padding:8px 11px"><span style="font-size:17px;font-weight:900;color:#fde68a">แม่ '+st.val+' (กลับหลัง)</span><button type="button" data-pz-reroll="mul" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer">สุ่มใหม่</button></div>';
+   return '<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(20,184,166,.2);border:1px solid #5eead488;border-radius:10px;padding:8px 11px"><div style="display:flex;gap:6px;flex-wrap:wrap">'+st.val.map(d=>'<span style="display:inline-grid;place-items:center;width:34px;height:36px;border-radius:8px;background:#fff;color:#0f172a;font-size:20px;font-weight:900;box-shadow:0 2px 4px rgba(0,0,0,.2)">'+d+'</span>').join('')+'</div><button type="button" data-pz-reroll="g24" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer">สุ่มใหม่</button></div>';
+  };
+  const items=cursed.map(e=>{
+   const pid=String(e.id),key=roomKey+':'+pid,st=mkm29PodiumPickState.get(key);
+   const name=srE(realName(e)),curse=srE(MKM29_CURSE_LABEL[e.curse]||e.curse);
+   const mulActive=st?.mode==='mul',g24Active=st?.mode==='g24';
+   return '<div class="pz-curse-card" data-pz-key="'+srE(key)+'" style="background:rgba(15,23,42,.48);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 12px">'
+    +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span style="font-weight:800;font-size:15px">'+name+'</span><span style="background:#fde68a;color:#451a03;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap">'+curse+'</span></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">'
+    +'<button type="button" data-pz-pick="mul" style="border-radius:9px;padding:7px 8px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid '+(mulActive?'#fde68a':'rgba(255,255,255,.25)')+';background:'+(mulActive?'#f59e0b':'rgba(255,255,255,.12)')+';color:'+(mulActive?'#1e1b4b':'#fff')+'">✖️ ท่องสูตรคูณกลับหลัง</button>'
+    +'<button type="button" data-pz-pick="g24" style="border-radius:9px;padding:7px 8px;font-size:13px;font-weight:800;cursor:pointer;border:1px solid '+(g24Active?'#5eead4':'rgba(255,255,255,.25)')+';background:'+(g24Active?'#14b8a6':'rgba(255,255,255,.12)')+';color:'+(g24Active?'#042f2e':'#fff')+'">🎲 เกม 24</button>'
+    +'</div><div class="pz-curse-out">'+renderResult(st)+'</div></div>';
+  }).join('');
+  box.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0;font-size:18px;font-weight:900;color:#fde68a">🔮 รายชื่อผู้ที่ยังติดคำสาปเมื่อจบเกม ('+cursed.length+' คน)</h3></div><div style="background:rgba(254,243,199,.14);border:1px solid #fde68a55;border-radius:11px;padding:9px 12px;margin-bottom:12px;font-size:13.5px;line-height:1.45;color:#fef3c7"><b>📐 กิจกรรมพิเศษทางคณิตศาสตร์:</b> ให้นักเรียนเลือก <b>ท่องสูตรคูณกลับหลัง (แม่ 2–12)</b> หรือ <b>เกม 24</b> เพื่อสุ่มโจทย์ทันที</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px">'+items+'</div>';
+  box.addEventListener('click',ev=>{
+   const pickBtn=ev.target.closest('button[data-pz-pick],button[data-pz-reroll]');if(!pickBtn)return;
+   const card=pickBtn.closest('.pz-curse-card');if(!card)return;
+   const key=card.dataset.pzKey,mode=pickBtn.dataset.pzPick||pickBtn.dataset.pzReroll;
+   const st=mode==='mul'?{mode:'mul',val:mkm29RollMul()}:{mode:'g24',val:mkm29RollGame24()};
+   mkm29PodiumPickState.set(key,st);
+   const out=card.querySelector('.pz-curse-out');if(out)out.innerHTML=renderResult(st);
+   const bMul=card.querySelector('button[data-pz-pick="mul"]'),b24=card.querySelector('button[data-pz-pick="g24"]');
+   if(bMul){const on=mode==='mul';bMul.style.background=on?'#f59e0b':'rgba(255,255,255,.12)';bMul.style.color=on?'#1e1b4b':'#fff';bMul.style.borderColor=on?'#fde68a':'rgba(255,255,255,.25)';}
+   if(b24){const on=mode==='g24';b24.style.background=on?'#14b8a6':'rgba(255,255,255,.12)';b24.style.color=on?'#042f2e':'#fff';b24.style.borderColor=on?'#5eead4':'rgba(255,255,255,.25)';}
+  });
+ }
+ const btn=root.querySelector('#close-game-final-btn,#student-back-to-home-btn,#sr-card-back,#sr-back,#student-exit-game-btn');
+ const target=btn?.closest('.sr-actions')||btn?.parentElement;
+ if(target&&target!==root)target.before(box);else root.append(box);
+}
 function mkm29Render(g,live,role,ids,id){
  const token=++mkm29RenderToken,root=liveGameView.querySelector('.sync19-game,.sr-game');
  if(g.status!=='question')document.getElementById('black-market-modal')?.classList.add('hidden');
  const summary=g.status===(live?'summary':'results'),question=g.status==='question'&&role==='student'&&mkm29QuestionMarket(g);
- if(!root||(!summary&&!question)){mkm29Module?.unmount();if(root)root.querySelectorAll('.pz-panel,.pz-status,.pz-stolen,.pz-question-market').forEach(e=>e.remove());return;}
+ if(!root||(!summary&&!question)){mkm29Module?.unmount();if(root){root.querySelectorAll('.pz-panel,.pz-status,.pz-stolen,.pz-question-market,.pz-podium-curses').forEach(e=>e.remove());if(g.status==='podium')mkm29MountPodiumCurses(root,g);}return;}
  if(question){
   void mkm29LoadPower().then(mod=>{if(token!==mkm29RenderToken||!root.isConnected)return;const c=mkm29QuestionContext(mod,g,root,live,ids,id);if(!c){mod.unmount();return;}mod.mountQuestion(c,!!root.querySelector('#open-market-btn'));}).catch(e=>{if(token===mkm29RenderToken&&root.isConnected)mkm29Status(root,'โหลดไอเทมตลาดมืดไม่สำเร็จ',()=>mkm29Render(g,live,role,ids,id));});return;
  }
